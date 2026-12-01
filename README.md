@@ -88,6 +88,23 @@ docker desktop restart
 
 ```
 
+### Setup GWDG API
+
+### Login at GWDG https://chat-ai.academiccloud.de/
+* use your Fernuni-Login at https://chat-ai.academiccloud.de/
+* with Email like `firstname.lastname@studium.fernuni-hagen.de` and follow the process
+* if successful you should see the ChatAI interface with
+
+### Get your GWDG API Key
+* when logged-in got to https://saia.gwdg.de/keys
+* click create `Create new key` and chose an expiry date
+* use the API key in your `.env` with the variable `RAG_PROJECT_LLM_API_KEY`
+
+### Select a model
+* Login with GWDG and got to https://saia.gwdg.de/models
+* Pick a model and copy its model ID like `deepseek-v4-flash-0731`
+* use the ID in your `.env` with the variable `RAG_PROJECT_LLM_MODEL_NAME`
+
 
 ## Frontend URL
 http://localhost:8501
