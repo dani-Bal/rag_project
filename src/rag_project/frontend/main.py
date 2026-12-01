@@ -13,15 +13,30 @@ class ChatMessage(TypedDict):
 API_URL_upload = "http://backend:8000/documents/upload"
 API_URL_questions = "http://backend:8000/questions"
 
-st.set_page_config(page_title="RAG system")
-
-st.title("Examplary RAG system Frontend")
-
-# sidebar model selector
-model = st.sidebar.selectbox("Choose Local Model", ["llama3.1", "qwen3.5", "gemma3:1b"])
+st.set_page_config(
+    page_title="RAG system",
+    layout="centered",
+    initial_sidebar_state="expanded",
+)
+st.markdown(
+    """
+    <div style="
+    padding:20px;
+    border-radius:15px;
+    background:linear-gradient(
+    135deg,
+    #555555,
+    #A9A9A9
+    );
+    color:white;
+    ">
+    <h1>📚 RAG System</h1>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
 
 # Upload functionality
-
 # Create a button for upload
 st.header("Upload of files")
 uploaded_file = st.file_uploader(
@@ -64,6 +79,7 @@ if uploaded_file is not None:
         else:
             st.error(f"Fehler ({response.status_code}): {response.text}")
 
+st.divider()
 
 # Start of Chat
 st.header("RAG Chatbot")
@@ -101,9 +117,8 @@ if user_input:
         sources = data.get("sources", [])
         messages.append({"role": "assistant", "content": reply})
         messages.append({"role": "assistant", "content": f"Sources: {sources}"})
+        with st.chat_message("assistant"):
+            st.markdown(reply)
+            st.markdown(f"Sources: {sources}")
     else:
         reply = f"Fehler {response.status_code}: {response.text}"
-
-    with st.chat_message("assistant"):
-        st.markdown(reply)
-        st.markdown(f"Sources: {sources}")
