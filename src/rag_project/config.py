@@ -48,6 +48,9 @@ class Settings(BaseSettings):
     llm_model_name: str = Field(
         default="gpt-3.5-turbo",
     )
+    agent_timeout_seconds: PositiveInt = Field(
+        description="Wie lange darf der Agent maximal auf eine Antwort warten", default=120
+    )
 
 
 def get_settings() -> Settings:
