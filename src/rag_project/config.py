@@ -13,6 +13,9 @@ class Settings(BaseSettings):
     app_name: str = "rag-project"
     debug: bool = False
 
+    API_URL_upload: str = Field(default="http://backend:8000/documents/upload")
+    API_URL_questions: str = Field(default="http://backend:8000/questions")
+
     db_host: str = Field("localhost", validation_alias="DB_HOST")
     db_port: int = Field(5432, validation_alias="DB_PORT")
     db_name: str = Field(validation_alias="DB_NAME")
