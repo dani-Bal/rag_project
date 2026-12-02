@@ -253,6 +253,9 @@ def bootstrap_database(engine: Engine) -> None:
         engine (Engine): The engine connected to the database where the
             tables should be created.
     """
+    # The extension must exist before SQLAlchemy creates the VECTOR column.
+    with engine.begin() as connection:
+        connection.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
 
     from rag_project.database.metadata import Metadata  # noqa: F401, F811
     from rag_project.database.models import (
