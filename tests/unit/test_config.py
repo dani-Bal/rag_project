@@ -52,6 +52,17 @@ def test_settings_read_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.debug is True
 
 
+def test_settings_agent_timeout_default() -> None:
+    settings = Settings()  # pyright: ignore[reportCallIssue]
+    assert settings.agent_timeout_seconds == 120
+
+
+def test_settings_agent_timeout_from_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("RAG_PROJECT_AGENT_TIMEOUT_SECONDS", "30")
+    settings = Settings()  # pyright: ignore[reportCallIssue]
+    assert settings.agent_timeout_seconds == 30
+
+
 def test_main_logs_startup(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
