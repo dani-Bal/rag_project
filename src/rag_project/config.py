@@ -22,10 +22,6 @@ class Settings(BaseSettings):
     db_user: str = Field(validation_alias="DB_USER")
     db_password: str = Field(validation_alias="DB_PASSWORD")
 
-    embedding_model: str = Field(
-        default="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
-        validation_alias="EMBEDDING_MODEL",
-    )
     upload_dir: Path = Path("data/local/uploads")
     max_file_size: int = 20 * 1024 * 1024  # 20 MB
 
@@ -38,7 +34,6 @@ class Settings(BaseSettings):
 
     llm_provider_url: str = Field(
         default="https://chat-ai.academiccloud.de/v1/",
-        validation_alias="LLM_PROVIDER_URL",
     )
 
     llm_api_key: str = Field(
@@ -48,6 +43,19 @@ class Settings(BaseSettings):
     llm_model_name: str = Field(
         default="gpt-3.5-turbo",
     )
+
+    embedding_model_provider_url: str = Field(
+        default="https://chat-ai.academiccloud.de/v1/",
+    )
+
+    embedding_model_name: str = Field(
+        default="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    )
+
+    embedding_model_api_key: str = Field(
+        default="",
+    )
+
     agent_timeout_seconds: PositiveInt = Field(
         description="Wie lange darf der Agent maximal auf eine Antwort warten", default=120
     )

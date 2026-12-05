@@ -121,7 +121,7 @@ def insert_document_into_database(
         document_id=db_document.id,
         strategy=strategy.value,
         parameters={},
-        embedding_model=settings.embedding_model,
+        embedding_model=settings.embedding_model_name,
     )
     session.add(chunking_run)
     session.flush()
@@ -191,7 +191,7 @@ def chunk_text(content: str, strategy: ChunkingStrategy) -> list[Chunk]:
                 print("Recursive strategy")
             case ChunkingStrategy.SEMANTIC:
                 settings = get_settings()
-                embedding_model = settings.embedding_model
+                embedding_model = settings.embedding_model_name
                 chunker = SemanticChunker(
                     embedding_model=embedding_model,
                     chunk_size=token_count,
@@ -201,7 +201,7 @@ def chunk_text(content: str, strategy: ChunkingStrategy) -> list[Chunk]:
                 print("Semantic strategy")
             case ChunkingStrategy.LATE:
                 settings = get_settings()
-                embedding_model = settings.embedding_model
+                embedding_model = settings.embedding_model_name
                 chunker = LateChunker(embedding_model=embedding_model, chunk_size=token_count)
                 chunks = chunker.chunk(content)
                 print("Late strategy")
@@ -217,7 +217,7 @@ def chunk_text(content: str, strategy: ChunkingStrategy) -> list[Chunk]:
 
     if missing_chunks:
         settings = get_settings()
-        model = SentenceTransformer(settings.embedding_model)
+        model = SentenceTransformer(settings.embedding_model_name)
 
         embeddings = model.encode(
             [chunk.text for chunk in missing_chunks],
