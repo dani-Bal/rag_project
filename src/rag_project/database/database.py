@@ -253,6 +253,8 @@ def bootstrap_database(engine: Engine) -> None:
         engine (Engine): The engine connected to the database where the
             tables should be created.
     """
+    with engine.begin() as connection:
+        connection.execute(text("CREATE EXTENSION IF NOT EXISTS pg_search"))
 
     from rag_project.database.metadata import Metadata  # noqa: F401, F811
     from rag_project.database.models import (

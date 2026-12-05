@@ -25,6 +25,13 @@ class Chunk(Base):
     __table_args__ = (
         UniqueConstraint("run_id", "chunk_index", name="unique_run_chunk_index"),
         Index("idx_chunks_run_id", "run_id"),
+        Index(
+            "idx_document_chunks_bm25",
+            "id",
+            "content",
+            postgresql_using="paradedb",
+            postgresql_with={"key_field": "id"},
+        ),
     )
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True, init=False)
     run_id: Mapped[int] = mapped_column(
