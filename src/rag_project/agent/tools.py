@@ -24,7 +24,7 @@ def retrieve_most_relevant_documents(
     Returns:
         list[DocumentChunk]: The most relevant documents for this query.
     """
-    embedding_model = SentenceTransformerEmbeddings(model=get_settings().embedding_model)
+    embedding_model = SentenceTransformerEmbeddings(model=get_settings().embedding_model_name)
     embedded_query = embedding_model.embed(text=query)
     session = ctx.deps.session
 
