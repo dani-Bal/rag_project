@@ -1,0 +1,26 @@
+default_profile = "local_ollama"
+
+# Shared application settings
+app_name = "rag-project"
+debug = false
+
+# Shared database settings
+db_host = "localhost"
+db_name = "rag_project"
+db_port = 5432
+
+# Shared RAG settings
+vector_length = 384
+embedding_model = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+upload_dir = "data/local/uploads"
+max_file_size = 20971520
+
+
+[profiles.local_ollama]
+llm_provider_url = "http://localhost:11434/v1"
+llm_model_name = "qwen3.8-27b"
+
+
+[profiles.gwdg]
+llm_provider_url = "https://chat-ai.academiccloud.de/v1"
+llm_model_name = "qwen3.8-27b"

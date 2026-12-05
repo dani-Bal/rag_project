@@ -21,8 +21,10 @@ FROM python:3.13-slim
 WORKDIR /app
 COPY --from=builder /app/.venv /app/.venv
 COPY --from=builder /app/src/rag_project /app
+COPY --from=builder /app/settings.toml /app/settings.toml
 
-ENV PATH="/app/.venv/bin:$PATH"
+ENV PATH="/app/.venv/bin:$PATH" \
+    RAG_PROJECT_CONFIG_PATH=/app/settings.toml
 
 # Expose port
 EXPOSE 8501
