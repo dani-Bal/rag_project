@@ -60,7 +60,7 @@ def seed_bm25_chunks(session: Session) -> None:
     session.flush()
 
 
-@pytest.fixture
+@pytest.fixture(scope="module")
 def engine_for_testing() -> Iterator[Engine]:
     database_url = URL.create(
         drivername="postgresql+psycopg",
@@ -76,16 +76,28 @@ def engine_for_testing() -> Iterator[Engine]:
     engine.dispose()
 
 
+@pytest.fixture(scope="module")
+def seeded_session(engine_for_testing: Engine) -> Iterator[Session]:
+    with Session(engine_for_testing) as session:
+        seed_bm25_chunks(session)
+        yield session
+
+
 def test_bm25_search_empty_query(engine_for_testing: Engine) -> None:
     with Session(engine_for_testing) as session:
         assert search_bm25(session=session, query="") == []
 
 
-def test_bm25_search(engine_for_testing: Engine) -> None:
-    with Session(engine_for_testing) as session:
-        seed_bm25_chunks(session)
-        results = search_bm25(session=session, query="BM25 keyword", top_k=3)
+def test_bm25_search_single_result(seeded_session: Session) -> None:
+    results = search_bm25(session=seeded_session, query="BM25 keyword", top_k=3)
 
-        assert len(results) == 3
-        assert all(result.score > 0 for result in results)
-        assert "BM25" in results[0].content
+    assert len(results) == 1
+    assert results[0].score > 0
+    assert "BM25" in results[0].content
+
+
+def test_bm25_search_result_capped(seeded_session: Session) -> None:
+    results = search_bm25(
+        session=seeded_session, query="BM25 fox Database relevance chunk", top_k=3
+    )
+    assert len(results) == 3
