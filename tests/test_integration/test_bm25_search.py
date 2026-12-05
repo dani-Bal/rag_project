@@ -9,6 +9,8 @@ from rag_project.database.database import bootstrap_database
 from rag_project.database.models import Chunk, ChunkingRun, Document, MetaData
 from rag_project.database.retrieval import search_bm25
 
+pytestmark = pytest.mark.integration
+
 
 # seeding was AI generated
 def seed_bm25_chunks(session: Session) -> None:
