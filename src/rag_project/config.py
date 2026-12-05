@@ -35,6 +35,9 @@ class Settings(BaseSettings):
     app_name: str = "rag-project"
     debug: bool = False
 
+    API_URL_upload: str = Field(default="http://backend:8000/documents/upload")
+    API_URL_questions: str = Field(default="http://backend:8000/questions")
+
     db_host: str = Field(default="localhost")
     db_port: int = Field(default=5432)
     db_name: str = Field(default="postgres")
@@ -58,6 +61,9 @@ class Settings(BaseSettings):
 
     llm_model_name: str = Field(
         default="gpt-3.5-turbo",
+    )
+    agent_timeout_seconds: PositiveInt = Field(
+        description="Wie lange darf der Agent maximal auf eine Antwort warten", default=120
     )
 
     @classmethod
