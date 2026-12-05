@@ -11,7 +11,7 @@ from sqlalchemy.orm import sessionmaker
 
 from rag_project.agent.agent import build_agent
 from rag_project.agent.models import AgentContext
-from rag_project.agent.tools import retrieve_most_relevant_documents
+from rag_project.agent.tools import retrieve_most_relevant_documents, search_by_keywords_bm25
 from rag_project.api.questions import router as questions_router
 from rag_project.api.upload import router as upload_router
 from rag_project.config import get_settings
@@ -26,7 +26,7 @@ app.include_router(questions_router)
 def main() -> None:
     """Start the application scaffold."""
     settings = get_settings()
-    tools = [retrieve_most_relevant_documents]
+    tools = [retrieve_most_relevant_documents, search_by_keywords_bm25]
     agent = build_agent(tools=tools)
     logger.info("Starting %s (debug=%s)", settings.app_name, settings.debug)
     database_url = URL.create(
