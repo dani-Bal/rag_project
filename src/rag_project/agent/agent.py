@@ -6,6 +6,7 @@ from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.providers.openai import OpenAIProvider
 
 from rag_project.agent.models import AgentContext
+from rag_project.agent.tools import retrieve_most_relevant_documents, search_by_keywords_bm25
 from rag_project.config import get_settings
 
 SYSTEM_PROMPT: Final[str] = (
@@ -13,10 +14,16 @@ SYSTEM_PROMPT: Final[str] = (
 )
 
 
-def build_agent(tools: list[Callable[..., Any]]) -> Agent:
+def get_tools() -> list[Callable[..., Any]]:
+    return [retrieve_most_relevant_documents, search_by_keywords_bm25]
+
+
+def build_agent() -> Agent:
     settings = get_settings()
     model = OpenAIChatModel(
         provider=OpenAIProvider(base_url=settings.llm_provider_url, api_key=settings.llm_api_key),
         model_name=settings.llm_model_name,
     )
-    return Agent(model=model, system_prompt=SYSTEM_PROMPT, tools=tools, deps_type=AgentContext)
+    return Agent(
+        model=model, system_prompt=SYSTEM_PROMPT, tools=get_tools(), deps_type=AgentContext
+    )
