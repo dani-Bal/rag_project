@@ -1,4 +1,4 @@
-"""Alle Tools des Agents."""
+"""Define all tools for usage in the agent."""
 
 from pydantic_ai import RunContext
 from sqlalchemy import select
@@ -23,8 +23,6 @@ def retrieve_most_relevant_documents(
     Returns:
         list[DocumentChunk]: The most relevant documents for this query.
     """
-    # Gleiche Embedding-Quelle wie beim Indexing (chunk_text), damit die
-    # Query-Vektoren zu den gespeicherten Chunk-Vektoren passen.
     embedded_query = get_embeddings().embed_query(query)
     session = ctx.deps.session
 

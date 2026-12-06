@@ -1,6 +1,5 @@
 # Autor: Carsten Ostlender & Daniel Balbach, 2026
 # TODO: Unit Tests
-# DB und Chunking getrennt (Chunking siehe rag_project.database.chunking)
 import logging
 import sys
 from pathlib import Path
