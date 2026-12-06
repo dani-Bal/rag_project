@@ -66,7 +66,13 @@ def _token_length(text: str) -> int:
 
 
 @lru_cache(maxsize=1)
-def _get_embeddings() -> OpenAIEmbeddings:
+def get_embeddings() -> OpenAIEmbeddings:
+    """Shared, gecachter OpenAI-kompatibler Embeddings-Client.
+
+    Wird sowohl beim Indexing (chunk_text) als auch beim Retrieval
+    (agent.tools.retrieve_most_relevant_documents) verwendet, damit die
+    Vektoren aus derselben Quelle stammen.
+    """
     settings = get_settings()
     return OpenAIEmbeddings(
         model=settings.embedding_model_name,
@@ -127,7 +133,7 @@ def _chunk_semantic(content: str) -> list[Chunk]:
     if len(sentences) <= 1:
         return [_make_chunk(content)]
 
-    vectors = _get_embeddings().embed_documents(sentences)
+    vectors = get_embeddings().embed_documents(sentences)
 
     distances: list[float] = []
     for left, right in zip(vectors, vectors[1:], strict=False):
@@ -180,7 +186,7 @@ def chunk_text(content: str, strategy: ChunkingStrategy) -> list[Chunk]:
     # Fehlende Embeddings ueber die OpenAI-kompatible Embeddings-API erzeugen.
     missing_chunks = [chunk for chunk in chunks if chunk.embedding is None]
     if missing_chunks:
-        embeddings = _get_embeddings().embed_documents([chunk.text for chunk in missing_chunks])
+        embeddings = get_embeddings().embed_documents([chunk.text for chunk in missing_chunks])
         for chunk, embedding in zip(missing_chunks, embeddings, strict=True):
             chunk.embedding = embedding
 
