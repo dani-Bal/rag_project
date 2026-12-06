@@ -15,6 +15,12 @@ SYSTEM_PROMPT: Final[str] = (
 
 
 def get_tools() -> list[Callable[..., Any]]:
+    """
+    Get the tools for agent injection.
+
+    Returns:
+        list[Callable[..., Any]]: The tools for usage in the RAG-Agent.
+    """
     return [search_chunks_semantically, search_by_keywords_bm25]
 
 
