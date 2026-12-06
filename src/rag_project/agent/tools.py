@@ -1,9 +1,11 @@
 """Define all tools for usage in the agent."""
 
+from chonkie import SentenceTransformerEmbeddings
 from pydantic_ai import RunContext
 from sqlalchemy import select
 
 from rag_project.agent.models import AgentContext, DocumentChunk
+from rag_project.config import get_settings
 from rag_project.database.models import Chunk as DocumentChunkDB
 
 
@@ -22,15 +24,9 @@ def retrieve_most_relevant_documents(
     Returns:
         list[DocumentChunk]: The most relevant documents for this query.
     """
-    embedding_client = ctx.deps.embedding_client
-
+    embedding_model = SentenceTransformerEmbeddings(model=get_settings().embedding_model)
+    embedded_query = embedding_model.embed(text=query)
     session = ctx.deps.session
-
-    embedding_response = embedding_client.embeddings.create(
-        model=ctx.deps.embedding_model_name,
-        input=query,
-    )
-    embedded_query = embedding_response.data[0].embedding
 
     db_chunks = session.scalars(
         select(DocumentChunkDB)

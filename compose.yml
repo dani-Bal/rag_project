@@ -38,7 +38,7 @@ services:
       - CHUNK_SIZE=${CHUNK_SIZE:-1000}
       - CHUNK_OVERLAP=${CHUNK_OVERLAP:-200}
       - TOP_K=${TOP_K:-5}
-      - SEED_DOCUMENTS_DIR=${SEED_DOCUMENTS_DIR:-/opt/seed_documents}
+      - RAG_PROJECT_SEED_DOCUMENTS_DIR=${RAG_PROJECT_SEED_DOCUMENTS_DIR:-/opt/seed_documents}
     ports:
       - "8000:8000"
     depends_on:
@@ -54,6 +54,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 600s
 
   # Frontend (Streamlit)
   frontend:
