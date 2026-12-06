@@ -45,11 +45,11 @@ class Settings(BaseSettings):
     )
 
     embedding_model_provider_url: str = Field(
-        default="https://chat-ai.academiccloud.de/v1/",
+        default="https://your-name-r-resource.cognitiveservices.azure.com/openai/v1/",
     )
 
     embedding_model_name: str = Field(
-        default="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+        default="your-selected-model-name",
     )
 
     embedding_model_api_key: str = Field(
