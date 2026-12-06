@@ -244,7 +244,6 @@ def test_connection() -> None:
         print("Datenbankverbindung fehlgeschlagen:", error)
 
 
-# TODO add call in main entrypoint
 def bootstrap_database(engine: Engine) -> None:
     """
     Create all tables in the database if they are not existing yet.
