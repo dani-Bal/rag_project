@@ -1,23 +1,12 @@
 # Autor: Carsten Ostlender & Daniel Balbach, 2026
 # TODO: Unit Tests
-# Chunking in eigene Datei auslagern, um die Logik zu trennen und die Lesbarkeit zu verbessern.
-# DB und Chunking trennen
+# DB und Chunking getrennt (Chunking siehe rag_project.database.chunking)
 import logging
 import sys
-from enum import StrEnum
 from pathlib import Path
 
 import psycopg
-from chonkie import (
-    Chunk,
-    LateChunker,
-    RecursiveChunker,
-    SemanticChunker,
-    SentenceChunker,
-    TokenChunker,
-)
 from psycopg import sql
-from sentence_transformers import SentenceTransformer
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy import text as sql_text
 from sqlalchemy.engine import URL, make_url
@@ -25,6 +14,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from rag_project.config import get_settings
+from rag_project.database.chunking import Chunk, ChunkingStrategy, chunk_text
 from rag_project.database.document import ProcessedDocument
 from rag_project.database.metadata import Metadata
 from rag_project.database.models import (
@@ -53,18 +43,6 @@ url = URL.create(
 )
 
 engine = create_engine(url, pool_pre_ping=True)
-
-
-class ChunkingStrategy(StrEnum):
-    FIXED_SIZE = "fixed_size"
-    RECURSIVE = "recursive"
-    SEMANTIC = "semantic"
-    LATE = "late"
-    SENTENCE = "sentence"
-
-
-token_count = 35
-threshold_length = 0.65
 
 
 def get_database_url_from_config() -> URL:
@@ -162,72 +140,7 @@ def insert_document(
 
     # Chunking Strategie auswählen
     chunks = chunk_text(content, strategy)
-    # insert_into_database(document_name, document, strategy, chunks, embedding_model)
     insert_document_into_database(session, document_name, document, strategy, chunks)
-
-
-def chunk_text(content: str, strategy: ChunkingStrategy) -> list[Chunk]:
-    if not content.strip():
-        raise ValueError("Inhalt darf nicht leer sein.")
-
-    if not isinstance(strategy, ChunkingStrategy):
-        raise ValueError("Strategie muss vorhanden  sein.")
-
-    chunks = []
-    # Chunking Strategie auswählen
-    try:
-        match strategy:
-            case ChunkingStrategy.FIXED_SIZE:
-                chunker = TokenChunker(tokenizer="word", chunk_size=token_count, chunk_overlap=5)
-                chunks = chunker.chunk(content)
-                print("Fixed size strategy")
-            case ChunkingStrategy.SENTENCE:
-                chunker = SentenceChunker(tokenizer="word", chunk_size=token_count)
-                chunks = chunker.chunk(content)
-                print("Sentence strategy")
-            case ChunkingStrategy.RECURSIVE:
-                chunker = RecursiveChunker(tokenizer="word", chunk_size=token_count)
-                chunks = chunker.chunk(content)
-                print("Recursive strategy")
-            case ChunkingStrategy.SEMANTIC:
-                settings = get_settings()
-                embedding_model = settings.embedding_model_name
-                chunker = SemanticChunker(
-                    embedding_model=embedding_model,
-                    chunk_size=token_count,
-                    threshold=threshold_length,
-                )
-                chunks = chunker.chunk(content)
-                print("Semantic strategy")
-            case ChunkingStrategy.LATE:
-                settings = get_settings()
-                embedding_model = settings.embedding_model_name
-                chunker = LateChunker(embedding_model=embedding_model, chunk_size=token_count)
-                chunks = chunker.chunk(content)
-                print("Late strategy")
-            case _:
-                raise Exception("Bitte geben Sie eine gültige Strategie an.")
-
-    except Exception:
-        raise
-
-    # Fehlende Embeddings erzeugen
-    ###Verloren gegangen beim Merging. Mit KI erzeugt.
-    missing_chunks = [chunk for chunk in chunks if chunk.embedding is None]
-
-    if missing_chunks:
-        settings = get_settings()
-        model = SentenceTransformer(settings.embedding_model_name)
-
-        embeddings = model.encode(
-            [chunk.text for chunk in missing_chunks],
-            convert_to_numpy=True,
-        )
-
-        for chunk, embedding in zip(missing_chunks, embeddings, strict=True):
-            chunk.embedding = embedding
-    ###Ende KI-Block
-    return chunks
 
 
 # KI Generiert Verbindung testen
