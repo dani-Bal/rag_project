@@ -6,7 +6,7 @@ from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.providers.openai import OpenAIProvider
 
 from rag_project.agent.models import AgentContext
-from rag_project.agent.tools import retrieve_most_relevant_documents, search_by_keywords_bm25
+from rag_project.agent.tools import search_by_keywords_bm25, search_chunks_semantically
 from rag_project.config import get_settings
 
 SYSTEM_PROMPT: Final[str] = (
@@ -15,7 +15,7 @@ SYSTEM_PROMPT: Final[str] = (
 
 
 def get_tools() -> list[Callable[..., Any]]:
-    return [retrieve_most_relevant_documents, search_by_keywords_bm25]
+    return [search_chunks_semantically, search_by_keywords_bm25]
 
 
 def build_agent() -> Agent:

@@ -10,13 +10,15 @@ from rag_project.database.models import Chunk as DocumentChunkDB
 from rag_project.database.retrieval import search_bm25
 
 
-# TODO umbenennen; besser auf vektorsuche abheben
-def retrieve_most_relevant_documents(
+def search_chunks_semantically(
     ctx: RunContext[AgentContext],
     query: str,
     num_docs: int,
 ) -> list[DocumentChunk]:
-    """Retrieve the semantically most relevant documents for a query.
+    """
+    Retrieve the semantically most relevant documents for a query.
+
+    A vector similarity search is used to find the most similar embedded chunks.
 
     Args:
         ctx (RunContext[AgentContext]): The agent context, used for dependency injection.
