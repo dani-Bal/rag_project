@@ -6,6 +6,7 @@ from rag_project.database.models import Chunk
 
 
 class BM25SearchResult(BaseModel):
+    id: int = Field(description="The unique id of the chunk.")
     content: str = Field(description="The chunk text content.")
     score: float = Field(
         description="The score assigned by BM25 Search, higher means higher relevance."
@@ -26,6 +27,7 @@ def search_bm25(
     stmt = (
         select(
             Chunk.content,
+            Chunk.id,
             score,
         )
         .where(Chunk.content.bool_op("|||")(query))

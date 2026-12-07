@@ -51,6 +51,7 @@ class Settings(BaseSettings):
     agent_timeout_seconds: PositiveInt = Field(
         description="Wie lange darf der Agent maximal auf eine Antwort warten", default=120
     )
+    rrf_rank_constant: PositiveInt = Field(description="The rank constant for rrf.", default=60)
 
 
 def get_settings() -> Settings:
