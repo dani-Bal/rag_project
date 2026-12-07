@@ -3,6 +3,48 @@ import streamlit as st
 
 st.set_page_config(page_title="RAG Evaluation", page_icon="📊", layout="wide")
 
+st.markdown(
+    """
+<style>
+/* Gradient Background */
+.stApp {
+    background:
+        radial-gradient(circle at top right,
+            rgba(0,229,255,0.30),
+            transparent 40%),
+        radial-gradient(circle at 20% 40%,
+            rgba(0,229,255,0.25),
+            transparent 25%),
+        radial-gradient(circle at 70% 60%,
+            rgba(0,229,255,0.15),
+            transparent 20%),
+        #081224;
+}
+</style>
+""",
+    unsafe_allow_html=True,
+)
+
+# Style definitions for the navigation bar
+st.markdown(
+    """
+<style>
+/* Sidebar */
+[data-testid="stSidebar"] {
+    background:
+        radial-gradient(circle at bottom left,
+            rgba(0,229,255,0.25),
+            transparent 35%),
+        radial-gradient(circle at 16% 19%,
+            rgba(0,229,255,0.9),
+            transparent 5%),
+        #081224;
+}
+</style>
+""",
+    unsafe_allow_html=True,
+)
+
 # --------------------------------------------------
 # Examplary data for demonstration purposes
 # --------------------------------------------------
@@ -28,6 +70,13 @@ cost = 0.012
 # --------------------------------------------------
 # Header
 # --------------------------------------------------
+
+# button to swith back to main
+st.page_link(
+    "main.py",
+    label="Click here to switch back to the start page",
+    # icon="💬"
+)
 
 st.title("📊 RAG Evaluation Dashboard")
 
