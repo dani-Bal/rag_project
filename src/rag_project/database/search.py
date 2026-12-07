@@ -1,8 +1,13 @@
+from collections.abc import Sequence
+
+from chonkie import SentenceTransformerEmbeddings
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from rag_project.config import get_settings
 from rag_project.database.models import Chunk
+from rag_project.database.models import Chunk as DocumentChunkDB
 
 
 class BM25SearchResult(BaseModel):
@@ -38,3 +43,33 @@ def search_bm25(
     result = session.execute(stmt)
 
     return [BM25SearchResult.model_validate(row) for row in result.mappings()]
+
+
+def search_most_similar_chunks(
+    session: Session, query: str, num_docs: int
+) -> Sequence[DocumentChunkDB]:
+    """
+    Search for most similar chunks using a vector search.
+
+    Measure the distance between the embedded query and documents in the database
+    using euclidean distance and return the document chunks ordered by their euclidean
+    distance ascending.
+
+    Args:
+        session (Session): The database session to use.
+        query (str): The query to use for retrieving similar chunks.
+        num_docs (int): The number of document chunks to return at most.
+
+    Returns:
+        Sequence[DocumentChunkDB]: The chunks sorted by their euclidean distance ascending.
+            First result is most similar, last result is least similar.
+    """
+    embedding_model = SentenceTransformerEmbeddings(model=get_settings().embedding_model)
+    embedded_query = embedding_model.embed(text=query)
+
+    db_chunks = session.scalars(
+        select(DocumentChunkDB)
+        .order_by(DocumentChunkDB.embedding.l2_distance(embedded_query))
+        .limit(num_docs)
+    )
+    return db_chunks.all()

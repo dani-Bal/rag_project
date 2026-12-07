@@ -1,24 +1,18 @@
 """Define all tools for usage in the agent."""
 
-from collections.abc import Sequence
 from typing import Literal, assert_never
 
-from chonkie import SentenceTransformerEmbeddings
 from pydantic_ai import RunContext
-from sqlalchemy import select
-from sqlalchemy.orm import Session
 
 from rag_project.agent.models import AgentContext, DocumentChunk
 from rag_project.config import get_settings
-from rag_project.database.models import Chunk as DocumentChunkDB
 from rag_project.database.retrieval.merging import merge_doc_chunks_by_rrf
 from rag_project.database.retrieval.models import RetrievedDocumentChunk
-from rag_project.database.search import search_bm25
+from rag_project.database.search import search_bm25, search_most_similar_chunks
 
 type SearchStrategy = Literal["hybrid", "semantic", "keyword"]
 
 
-# TODO move database function to retrieval module
 def search_chunks_semantically(
     ctx: RunContext[AgentContext],
     query: str,
@@ -39,37 +33,6 @@ def search_chunks_semantically(
     """
     db_chunks = search_most_similar_chunks(session=ctx.deps.session, query=query, num_docs=num_docs)
     return [DocumentChunk(text=db_chunk.content) for db_chunk in db_chunks]
-
-
-# todo move to search module
-def search_most_similar_chunks(
-    session: Session, query: str, num_docs: int
-) -> Sequence[DocumentChunkDB]:
-    """
-    Search for most similar chunks using a vector search.
-
-    Measure the distance between the embedded query and documents in the database
-    using euclidean distance and return the document chunks ordered by their euclidean
-    distance ascending.
-
-    Args:
-        session (Session): The database session to use.
-        query (str): The query to use for retrieving similar chunks.
-        num_docs (int): The number of document chunks to return at most.
-
-    Returns:
-        Sequence[DocumentChunkDB]: The chunks sorted by their euclidean distance ascending.
-            First result is most similar, last result is least similar.
-    """
-    embedding_model = SentenceTransformerEmbeddings(model=get_settings().embedding_model)
-    embedded_query = embedding_model.embed(text=query)
-
-    db_chunks = session.scalars(
-        select(DocumentChunkDB)
-        .order_by(DocumentChunkDB.embedding.l2_distance(embedded_query))
-        .limit(num_docs)
-    )
-    return db_chunks.all()
 
 
 def search_by_keywords_bm25(
