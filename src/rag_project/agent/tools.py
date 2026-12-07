@@ -8,7 +8,7 @@ from rag_project.agent.models import AgentContext, DocumentChunk
 from rag_project.config import get_settings
 from rag_project.database.retrieval.merging import merge_doc_chunks_by_rrf
 from rag_project.database.retrieval.models import RetrievedDocumentChunk
-from rag_project.database.search import search_bm25, search_most_similar_chunks
+from rag_project.database.retrieval.search import search_bm25, search_most_similar_chunks
 
 type SearchStrategy = Literal["hybrid", "semantic", "keyword"]
 
