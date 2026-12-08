@@ -156,7 +156,6 @@ def test_connection() -> None:
         print("Datenbankverbindung fehlgeschlagen:", error)
 
 
-# TODO add call in main entrypoint
 def bootstrap_database(engine: Engine) -> None:
     """
     Create all tables in the database if they are not existing yet.
@@ -168,6 +167,9 @@ def bootstrap_database(engine: Engine) -> None:
     # The extension must exist before SQLAlchemy creates the VECTOR column.
     with engine.begin() as connection:
         connection.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
+
+    with engine.begin() as connection:
+        connection.execute(text("CREATE EXTENSION IF NOT EXISTS pg_search"))
 
     from rag_project.database.metadata import Metadata  # noqa: F401, F811
     from rag_project.database.models import (
