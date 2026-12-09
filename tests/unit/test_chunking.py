@@ -70,7 +70,10 @@ class TestSemanticChunking:
     def mock_emb(self) -> Generator[MagicMock]:
         with patch("rag_project.database.chunking.get_embeddings") as mock:
             mock.return_value.embed_documents.side_effect = [
-                [1.0, 0.0, 0.0], [0.5, 0.5, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]
+                [1.0, 0.0, 0.0],
+                [0.5, 0.5, 0.0],
+                [0.0, 1.0, 0.0],
+                [0.0, 0.0, 1.0],
             ]
             yield mock
 
@@ -85,7 +88,10 @@ class TestChunkTextIntegration:
     @pytest.fixture
     def mock_get_emb(self) -> Generator[None]:
         with patch("rag_project.database.chunking.get_embeddings") as mock:
-            mock.return_value.embed_documents.side_effect = lambda texts: [[1.0] * 384 for _ in texts]  # type: ignore[misc, arg-type]
+            mock.return_value.embed_documents.side_effect = lambda texts: [
+                [1.0] * 384
+                for _ in texts  # type: ignore[misc, arg-type]
+            ]  # type: ignore[misc, arg-type]
             mock.return_value.embed_query.return_value = [7.0] * 384
             yield
 
