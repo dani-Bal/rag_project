@@ -1,11 +1,10 @@
 from collections.abc import Sequence
 
-from chonkie import SentenceTransformerEmbeddings
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from rag_project.config import get_settings
+from rag_project.database.chunking import get_embeddings
 from rag_project.database.models import Chunk
 from rag_project.database.models import Chunk as DocumentChunkDB
 
@@ -64,8 +63,7 @@ def search_most_similar_chunks(
         Sequence[DocumentChunkDB]: The chunks sorted by their euclidean distance ascending.
             First result is most similar, last result is least similar.
     """
-    embedding_model = SentenceTransformerEmbeddings(model=get_settings().embedding_model)
-    embedded_query = embedding_model.embed(text=query)
+    embedded_query = get_embeddings().embed_query(query)
 
     db_chunks = session.scalars(
         select(DocumentChunkDB)
