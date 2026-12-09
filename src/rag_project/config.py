@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from pydantic import Field, PositiveInt
+from pydantic import Field, PositiveInt, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -52,8 +52,8 @@ class Settings(BaseSettings):
         default="your-selected-model-name",
     )
 
-    embedding_model_api_key: str = Field(
-        default="",
+    embedding_model_api_key: SecretStr = Field(
+        default=SecretStr(""),
     )
 
     agent_timeout_seconds: PositiveInt = Field(
