@@ -69,7 +69,7 @@ select = [
 
 [tool.pyright]
 typeCheckingMode = "basic"
-include = ["src", "tests", "scruots"]
+include = ["src", "tests"]
 reportMissingParameterType = "error"
 reportMissingTypeArgument = "error"
 reportUnknownArgumentType = "error"
