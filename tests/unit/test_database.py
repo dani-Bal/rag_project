@@ -1,13 +1,12 @@
 """Minimal tests for database module."""
 
-from typing import Generator
+from collections.abc import Generator
 from unittest.mock import MagicMock, patch
 
 import pytest
 from sqlalchemy.orm import Session
 
-from rag_project.database.chunking import Chunk, ChunkingStrategy
-from rag_project.database.chunking import get_embeddings
+from rag_project.database.chunking import Chunk, ChunkingStrategy, get_embeddings
 from rag_project.database.database import (
     bootstrap_database,
     insert_document,
@@ -15,12 +14,11 @@ from rag_project.database.database import (
 )
 from rag_project.database.document import ProcessedDocument
 from rag_project.database.metadata import Metadata
-from rag_project.database.models import Chunk as ChunkModel, ChunkingRun, Document, MetaData
 
 
 class TestBootstrapDatabase:
     @pytest.fixture
-    def mock_engine(self) -> Generator[MagicMock, None, None]:
+    def mock_engine(self) -> Generator[MagicMock]:
         mock = MagicMock()
         conn = MagicMock()
         conn.__enter__ = MagicMock(return_value=conn)
@@ -48,14 +46,14 @@ class TestBootstrapDatabase:
 
 class TestInsertDocumentIntoDatabase:
     @pytest.fixture
-    def mock_session(self) -> Generator[MagicMock, None, None]:
+    def mock_session(self) -> Generator[MagicMock]:
         mock = MagicMock(spec=Session)
         mock.begin.return_value.__enter__ = MagicMock()
         mock.begin.return_value.__exit__ = MagicMock()
         yield mock
 
     @pytest.fixture
-    def sample_metadata(self) -> Generator[Metadata, None, None]:
+    def sample_metadata(self) -> Generator[Metadata]:
         yield Metadata(
             title="Test",
             author="A",
@@ -92,14 +90,14 @@ class TestInsertDocumentIntoDatabase:
 
 class TestInsertDocument:
     @pytest.fixture
-    def mock_session(self) -> Generator[MagicMock, None, None]:
+    def mock_session(self) -> Generator[MagicMock]:
         mock = MagicMock(spec=Session)
         mock.begin.return_value.__enter__ = MagicMock()
         mock.begin.return_value.__exit__ = MagicMock()
         yield mock
 
     @pytest.fixture
-    def sample_document(self) -> Generator[ProcessedDocument, None, None]:
+    def sample_document(self) -> Generator[ProcessedDocument]:
         metadata = Metadata(
             title="D",
             author="",
@@ -200,7 +198,7 @@ class TestInsertDocument:
 
 class TestAgentToolsIntegration:
     @pytest.fixture(autouse=True)
-    def _reset_cache(self) -> Generator[None, None, None]:
+    def _reset_cache(self) -> Generator[None]:
         get_embeddings.cache_clear()
         yield
 
@@ -210,7 +208,6 @@ class TestAgentToolsIntegration:
             mock_emb = MagicMock()
             mock_get_emb.return_value = mock_emb
             # Call the fixture's patched version
-            from rag_project.database.chunking import get_embeddings as real_get_emb
 
             # The lru_cache is on the real function, so we need to test differently
             # Just verify the fixture clears cache without error
