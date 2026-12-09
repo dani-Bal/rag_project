@@ -124,5 +124,5 @@ def search_hybrid(
         DocumentChunk(text=doc_chunk.text)
         for doc_chunk in merge_doc_chunks_by_rrf(
             *search_results, rrf_constant=get_settings().rrf_rank_constant
-        )
+        )[:num_docs]
     ]
