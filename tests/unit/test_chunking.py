@@ -1,6 +1,6 @@
 """Minimal tests for chunking strategies."""
 
-from typing import Generator
+from collections.abc import Generator
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -8,14 +8,13 @@ import pytest
 from rag_project.database.chunking import (
     Chunk,
     ChunkingStrategy,
-    _chunk_semantic,
     _chunk_by_sentences,
     _chunk_fixed_size,
     _chunk_recursive,
+    _chunk_semantic,
     _make_chunk,
     _token_length,
     chunk_text,
-    get_embeddings,
 )
 
 
@@ -68,7 +67,7 @@ class TestSentenceChunking:
 
 class TestSemanticChunking:
     @pytest.fixture
-    def mock_emb(self) -> Generator[MagicMock, None, None]:
+    def mock_emb(self) -> Generator[MagicMock]:
         with patch("rag_project.database.chunking.get_embeddings") as mock:
             mock.return_value.embed_documents.side_effect = [
                 [1.0, 0.0, 0.0], [0.5, 0.5, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]
@@ -84,7 +83,7 @@ class TestSemanticChunking:
 
 class TestChunkTextIntegration:
     @pytest.fixture
-    def mock_get_emb(self) -> Generator[None, None, None]:
+    def mock_get_emb(self) -> Generator[None]:
         with patch("rag_project.database.chunking.get_embeddings") as mock:
             mock.return_value.embed_documents.side_effect = lambda texts: [[1.0] * 384 for _ in texts]  # type: ignore[misc, arg-type]
             mock.return_value.embed_query.return_value = [7.0] * 384
