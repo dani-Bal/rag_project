@@ -1,6 +1,7 @@
 """Minimal tests for database module."""
 
 from collections.abc import Generator
+from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -14,6 +15,23 @@ from rag_project.database.database import (
 )
 from rag_project.database.document import ProcessedDocument
 from rag_project.database.metadata import Metadata
+
+
+def _metadata() -> Metadata:
+    return Metadata(
+        title="",
+        author="",
+        subject="",
+        keywords="",
+        page_count=1,
+        file_size_bytes=100,
+        pdf_created_at=None,
+    )
+
+
+def _invalid_document(content: Any, metadata: Any) -> Any:
+    """Build a ProcessedDocument with intentionally invalid fields."""
+    return ProcessedDocument(content=content, metadata=metadata)
 
 
 class TestBootstrapDatabase:
@@ -132,37 +150,13 @@ class TestInsertDocument:
     @pytest.mark.parametrize(
         "invalid_doc",
         [
-            ProcessedDocument(
-                content="",
-                metadata=Metadata(
-                    title="",
-                    author="",
-                    subject="",
-                    keywords="",
-                    page_count=1,
-                    file_size_bytes=100,
-                    pdf_created_at=None,
-                ),
-            ),  # type: ignore[arg-type]
-            ProcessedDocument(
-                content=None,
-                metadata=Metadata(
-                    title="",
-                    author="",
-                    subject="",
-                    keywords="",
-                    page_count=1,
-                    file_size_bytes=100,
-                    pdf_created_at=None,
-                ),
-            ),  # type: ignore[arg-type]
-            ProcessedDocument(content="x", metadata=None),  # type: ignore[arg-type]
+            _invalid_document("", _metadata()),
+            _invalid_document(None, _metadata()),
+            _invalid_document("x", None),
         ],
-        ids=["empty", "none_content", "empty_metadata"],
+        ids=["empty", "none_content", "none_metadata"],
     )
-    def test_validation_errors(
-        self, mock_session: MagicMock, invalid_doc: ProcessedDocument
-    ) -> None:
+    def test_validation_errors(self, mock_session: MagicMock, invalid_doc: Any) -> None:
         with pytest.raises(ValueError):
             insert_document(mock_session, "f.pdf", invalid_doc, ChunkingStrategy.FIXED_SIZE)
 
@@ -203,15 +197,12 @@ class TestAgentToolsIntegration:
         yield
 
     def test_embeddings_consistency(self) -> None:
-        # Patch at module level to avoid real API call
-        with patch("rag_project.database.chunking.get_embeddings") as mock_get_emb:
-            mock_emb = MagicMock()
-            mock_get_emb.return_value = mock_emb
-            # Call the fixture's patched version
-
-            # The lru_cache is on the real function, so we need to test differently
-            # Just verify the fixture clears cache without error
-            pass
+        with patch("rag_project.database.chunking.OpenAIEmbeddings") as mock_emb_cls:
+            mock_emb_cls.return_value = MagicMock()
+            emb1 = get_embeddings()
+            emb2 = get_embeddings()
+            assert emb1 is emb2
+            mock_emb_cls.assert_called_once()
 
     def test_embeddings_config_from_settings(self) -> None:
         with (
