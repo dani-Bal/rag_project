@@ -52,7 +52,7 @@ def main() -> None:
                         embedding_client=OpenAI(
                             base_url=settings.llm_provider_url, api_key=settings.llm_api_key
                         ),
-                        embedding_model_name=settings.embedding_model,
+                        embedding_model_name=settings.embedding_model_name,
                     ),
                 )
                 print("Answer:", result)
