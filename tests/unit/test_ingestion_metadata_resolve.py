@@ -1,0 +1,120 @@
+"""Unit tests for ``rag_project.ingestion.metadata.resolve.resolve_metadata``."""
+
+from rag_project.ingestion.metadata.resolve import resolve_metadata
+from rag_project.ingestion.metadata.types import (
+    InfoMetadata,
+    OutlineEntry,
+    ProcessedPage,
+    StructureMetadata,
+    XmpMetadata,
+)
+
+PAGE_ONE = ProcessedPage(number=1, text="Intro paragraph", char_start=0, char_end=14)
+
+
+def _structure(
+    outline: list[OutlineEntry] | None = None, first_page_title: str | None = None
+) -> StructureMetadata:
+    return StructureMetadata(
+        outline=outline or [],
+        page_labels=["1"],
+        first_page_title=first_page_title,
+    )
+
+
+def test_xmp_wins_and_info_fills_missing() -> None:
+    xmp = XmpMetadata(title="XMP Title", creators=["Alice"], subjects=[], language="en")
+    info = InfoMetadata(title="Info Title", author="An Author", subject="Info Subject")
+
+    resolved = resolve_metadata(info, xmp, _structure(), [PAGE_ONE], filename="doc.pdf")
+
+    assert resolved.title == "XMP Title"
+    assert resolved.author == "Alice"
+    assert resolved.subject == "Info Subject"
+    assert resolved.language == "en"
+    assert resolved.sources["title"] == "xmp"
+    assert resolved.sources["author"] == "xmp"
+    assert resolved.sources["subject"] == "info"
+    assert resolved.sources["language"] == "xmp"
+    assert resolved.page_count == 1
+
+
+def test_outline_precedes_first_page_precedes_filename() -> None:
+    with_outline = resolve_metadata(
+        InfoMetadata(),
+        None,
+        _structure(
+            outline=[OutlineEntry(title="Bookmarked", depth=0, page=1)],
+            first_page_title="Page One Title",
+        ),
+        [PAGE_ONE],
+        filename="doc.pdf",
+    )
+    with_first_page = resolve_metadata(
+        InfoMetadata(),
+        None,
+        _structure(first_page_title="Page One Title"),
+        [PAGE_ONE],
+        filename="doc.pdf",
+    )
+    with_filename = resolve_metadata(
+        InfoMetadata(),
+        None,
+        _structure(),
+        [PAGE_ONE],
+        filename="annual_report.pdf",
+    )
+
+    assert with_outline.title == "Bookmarked"
+    assert with_outline.sources["title"] == "outline"
+    assert with_first_page.title == "Page One Title"
+    assert with_first_page.sources["title"] == "first_page"
+    assert with_filename.title == "annual report"
+    assert with_filename.sources["title"] == "filename"
+
+
+def test_keywords_producer_creator_and_dates_prefer_xmp() -> None:
+    xmp = XmpMetadata(
+        title="T",
+        keywords="xmp kw",
+        producer="X Producer",
+        creator_tool="X Tool",
+        created_at=None,
+        modified_at=None,
+    )
+    info = InfoMetadata(title="T", keywords="info kw", producer="I Producer", creator="I Creator")
+
+    resolved = resolve_metadata(info, xmp, _structure(), [PAGE_ONE], filename=None)
+
+    assert resolved.keywords == "xmp kw"
+    assert resolved.producer == "X Producer"
+    assert resolved.creator == "X Tool"
+    assert resolved.sources["keywords"] == "xmp"
+    assert resolved.sources["producer"] == "xmp"
+    assert resolved.sources["creator"] == "xmp"
+
+
+def test_missing_dates_are_omitted_from_sources() -> None:
+    info = InfoMetadata(title="T", created_at=None, modified_at=None)
+
+    resolved = resolve_metadata(info, None, _structure(), [PAGE_ONE], filename="doc.pdf")
+
+    assert resolved.title == "T"
+    assert "created_at" not in resolved.sources
+    assert "modified_at" not in resolved.sources
+
+
+def test_empty_inputs_yield_empty_sources_and_extra() -> None:
+    resolved = resolve_metadata(InfoMetadata(), None, _structure(), [PAGE_ONE], filename=None)
+
+    assert resolved.title is None
+    assert resolved.sources == {}
+    assert resolved.extra == {}
+
+
+def test_custom_info_keys_land_in_extra() -> None:
+    info = InfoMetadata(title="T", custom={"owner": "team-a"})
+
+    resolved = resolve_metadata(info, None, _structure(), [PAGE_ONE], filename=None)
+
+    assert resolved.extra["info"] == {"owner": "team-a"}
