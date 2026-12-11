@@ -12,6 +12,7 @@ from rag_project.api.dependencies import get_session
 from rag_project.config import get_settings
 from rag_project.database.database import ChunkingStrategy, insert_document
 from rag_project.database.process_pdf import process_pdf
+from rag_project.ingestion.metadata.llm import enrich_metadata
 
 logger = logging.getLogger(__name__)
 ALLOWED_EXTENSIONS = {".pdf", ".docx", ".txt", ".md", ".markdown"}
@@ -66,6 +67,9 @@ def upload_document(
     if extension == ".pdf":
         try:
             processed_document = process_pdf(content, filename=file.filename)
+            processed_document.metadata = enrich_metadata(
+                processed_document.metadata, processed_document.content
+            )
             insert_document(
                 session=session,
                 document=processed_document,
