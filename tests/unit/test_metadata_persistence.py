@@ -5,9 +5,12 @@ from datetime import UTC, datetime
 
 from rag_project.database.metadata import Metadata
 from rag_project.database.models import MetaData
+from rag_project.ingestion.metadata.resolve import resolve_metadata
 from rag_project.ingestion.metadata.types import (
+    InfoMetadata,
     OutlineEntry,
-    ResolvedMetadata,
+    StructureMetadata,
+    XmpMetadata,
 )
 
 
@@ -80,26 +83,26 @@ class TestMetaDataFromMetadata:
         assert json.loads(json.dumps(record.extra)) == {"info": {"custom": "value"}}
 
 
-class TestResolvedMetadataToDbMetadata:
+class TestResolveMetadataPersistedShape:
     def test_carries_provenance_and_extras(self) -> None:
-        resolved = ResolvedMetadata(
-            title="T",
-            creator="Word",
-            producer="Acrobat",
-            language="de",
-            created_at=datetime(2024, 1, 1, tzinfo=UTC),
-            modified_at=datetime(2024, 1, 2, tzinfo=UTC),
-            page_count=2,
-            file_size_bytes=99,
-            page_labels=["i", "1"],
-            outline=[OutlineEntry(title="Intro", depth=0, page=1)],
-            sources={"title": "xmp"},
-            extra={"info": {"custom": "x"}},
+        metadata = resolve_metadata(
+            InfoMetadata(
+                title="T",
+                creator="Word",
+                producer="Acrobat",
+                modified_at=datetime(2024, 1, 2, tzinfo=UTC),
+                custom={"custom": "x"},
+            ),
+            XmpMetadata(language="de"),
+            StructureMetadata(
+                outline=[OutlineEntry(title="Intro", depth=0, page=1)], page_labels=["i", "1"]
+            ),
+            [],
+            filename=None,
         )
 
-        metadata = resolved.to_db_metadata()
-
-        assert metadata.sources == {"title": "xmp"}
+        assert metadata.sources is not None
+        assert metadata.sources["title"] == "info"
         assert metadata.extra == {"info": {"custom": "x"}}
         assert metadata.page_labels == ["i", "1"]
         assert metadata.outline == [{"title": "Intro", "depth": 0, "page": 1}]
@@ -109,7 +112,7 @@ class TestResolvedMetadataToDbMetadata:
         assert metadata.pdf_modified_at == datetime(2024, 1, 2, tzinfo=UTC)
 
     def test_empty_collections_become_none(self) -> None:
-        metadata = ResolvedMetadata().to_db_metadata()
+        metadata = resolve_metadata(InfoMetadata(), None, StructureMetadata(), [], filename=None)
         assert metadata.page_labels is None
         assert metadata.outline is None
         assert metadata.sources is None

@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime
 
+from rag_project.database.metadata import Metadata
 from rag_project.ingestion.metadata.resolve import resolve_metadata
 from rag_project.ingestion.metadata.types import (
     InfoMetadata,
@@ -10,6 +11,11 @@ from rag_project.ingestion.metadata.types import (
     StructureMetadata,
     XmpMetadata,
 )
+
+
+def _sources(metadata: Metadata) -> dict[str, str]:
+    return metadata.sources or {}
+
 
 PAGE_ONE = ProcessedPage(number=1, text="Intro paragraph", char_start=0, char_end=14)
 
@@ -34,10 +40,10 @@ def test_xmp_wins_and_info_fills_missing() -> None:
     assert resolved.author == "Alice"
     assert resolved.subject == "Info Subject"
     assert resolved.language == "en"
-    assert resolved.sources["title"] == "xmp"
-    assert resolved.sources["author"] == "xmp"
-    assert resolved.sources["subject"] == "info"
-    assert resolved.sources["language"] == "xmp"
+    assert _sources(resolved)["title"] == "xmp"
+    assert _sources(resolved)["author"] == "xmp"
+    assert _sources(resolved)["subject"] == "info"
+    assert _sources(resolved)["language"] == "xmp"
     assert resolved.page_count == 1
 
 
@@ -68,11 +74,11 @@ def test_outline_precedes_first_page_precedes_filename() -> None:
     )
 
     assert with_outline.title == "Bookmarked"
-    assert with_outline.sources["title"] == "outline"
+    assert _sources(with_outline)["title"] == "outline"
     assert with_first_page.title == "Page One Title"
-    assert with_first_page.sources["title"] == "first_page"
+    assert _sources(with_first_page)["title"] == "first_page"
     assert with_filename.title == "annual report"
-    assert with_filename.sources["title"] == "filename"
+    assert _sources(with_filename)["title"] == "filename"
 
 
 def test_keywords_producer_creator_and_dates_prefer_xmp() -> None:
@@ -91,9 +97,9 @@ def test_keywords_producer_creator_and_dates_prefer_xmp() -> None:
     assert resolved.keywords == "xmp kw"
     assert resolved.producer == "X Producer"
     assert resolved.creator == "X Tool"
-    assert resolved.sources["keywords"] == "xmp"
-    assert resolved.sources["producer"] == "xmp"
-    assert resolved.sources["creator"] == "xmp"
+    assert _sources(resolved)["keywords"] == "xmp"
+    assert _sources(resolved)["producer"] == "xmp"
+    assert _sources(resolved)["creator"] == "xmp"
 
 
 def test_date_precedence_and_provenance() -> None:
@@ -107,10 +113,10 @@ def test_date_precedence_and_provenance() -> None:
         filename=None,
     )
 
-    assert resolved.created_at == created
-    assert resolved.modified_at == modified
-    assert resolved.sources["created_at"] == "info"
-    assert resolved.sources["modified_at"] == "xmp"
+    assert resolved.pdf_created_at == created
+    assert resolved.pdf_modified_at == modified
+    assert _sources(resolved)["created_at"] == "info"
+    assert _sources(resolved)["modified_at"] == "xmp"
 
 
 def test_missing_dates_are_omitted_from_sources() -> None:
@@ -119,16 +125,16 @@ def test_missing_dates_are_omitted_from_sources() -> None:
     resolved = resolve_metadata(info, None, _structure(), [PAGE_ONE], filename="doc.pdf")
 
     assert resolved.title == "T"
-    assert "created_at" not in resolved.sources
-    assert "modified_at" not in resolved.sources
+    assert "created_at" not in _sources(resolved)
+    assert "modified_at" not in _sources(resolved)
 
 
 def test_empty_inputs_yield_empty_sources_and_extra() -> None:
     resolved = resolve_metadata(InfoMetadata(), None, _structure(), [PAGE_ONE], filename=None)
 
     assert resolved.title is None
-    assert resolved.sources == {}
-    assert resolved.extra == {}
+    assert resolved.sources is None
+    assert resolved.extra is None
 
 
 def test_custom_info_keys_land_in_extra() -> None:
@@ -136,4 +142,4 @@ def test_custom_info_keys_land_in_extra() -> None:
 
     resolved = resolve_metadata(info, None, _structure(), [PAGE_ONE], filename=None)
 
-    assert resolved.extra["info"] == {"owner": "team-a"}
+    assert resolved.extra == {"info": {"owner": "team-a"}}

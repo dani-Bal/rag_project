@@ -6,7 +6,6 @@ so that ``database.process_pdf`` can re-export them unchanged; both are
 equivalent to the pre-Phase-1 behaviour for the metadata fields stored today.
 """
 
-import dataclasses
 import logging
 import re
 from io import BytesIO
@@ -44,12 +43,12 @@ def extract_pdf(pdf_data: bytes, *, filename: str | None = None) -> ProcessedDoc
     info = extract_info(reader)
     xmp = extract_xmp(reader)
     structure = extract_structure(reader, pages)
-    resolved = resolve_metadata(info, xmp, structure, pages, filename=filename)
-    resolved = dataclasses.replace(resolved, file_size_bytes=len(pdf_data))
+    metadata = resolve_metadata(info, xmp, structure, pages, filename=filename)
+    metadata.file_size_bytes = len(pdf_data)
 
     return ProcessedDocument(
         content=content,
-        metadata=resolved.to_db_metadata(),
+        metadata=metadata,
         original_file=pdf_data,
         pages=pages,
     )

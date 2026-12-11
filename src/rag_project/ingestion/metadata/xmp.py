@@ -20,26 +20,17 @@ def _pick_language_value(values: dict[str, str] | None) -> str | None:
     """Pick the ``x-default`` alternative or the first value of a language dict."""
     if not values:
         return None
-    if "x-default" in values:
-        return normalise_text(values["x-default"])
-    first = next(iter(values.values()), None)
-    return normalise_text(first)
+    return normalise_text(values.get("x-default", next(iter(values.values()))))
 
 
 def _first_language(values: list[str] | None) -> str | None:
     """Return the first normalised value of an XMP language list."""
-    for value in values or []:
-        cleaned = normalise_text(value)
-        if cleaned is not None:
-            return cleaned
-    return None
+    return next(iter(_normalise_list(values)), None)
 
 
 def _normalise_list(values: list[str] | None) -> list[str]:
     """Normalise an XMP string list, dropping empty entries."""
-    if not values:
-        return []
-    return [v for v in (normalise_text(v) for v in values) if v is not None]
+    return [v for v in map(normalise_text, values or []) if v is not None]
 
 
 def _to_utc(value: datetime | None) -> datetime | None:

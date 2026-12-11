@@ -27,17 +27,6 @@ _KNOWN_INFO_KEYS = frozenset(
 _MAX_CUSTOM_KEYS = 20
 
 
-def _get_keywords(info: object) -> str | None:
-    """Return the normalised ``/Keywords`` string.
-
-    ``DocumentInformation.keywords`` reports the raw value through pypdf's
-    ``_get_text``, which renders byte strings as a ``b'...'`` repr. Reading the
-    raw value and decoding it ourselves handles both text and byte strings.
-    """
-    keywords_raw = getattr(info, "keywords_raw", None)
-    return _get_text(keywords_raw)
-
-
 def extract_info(reader: PdfReader) -> InfoMetadata:
     """Read and normalise the document's ``/Info`` dictionary."""
     try:
@@ -60,7 +49,8 @@ def extract_info(reader: PdfReader) -> InfoMetadata:
         title=_get_text(info.title_raw),
         author=_get_text(info.author_raw),
         subject=_get_text(info.subject_raw),
-        keywords=_get_keywords(info),
+        # ``keywords`` (typed) renders byte strings as a ``b'...'`` repr; decode the raw value.
+        keywords=_get_text(info.keywords_raw),
         creator=_get_text(info.creator_raw),
         producer=_get_text(info.producer_raw),
         created_at=_safe_date(lambda: info.creation_date),

@@ -13,7 +13,6 @@ from .types import (
     OutlineEntry,
     PageFailure,
     ProcessedPage,
-    ResolvedMetadata,
     StructureMetadata,
     XmpMetadata,
 )
@@ -24,7 +23,6 @@ __all__ = [
     "OutlineEntry",
     "PageFailure",
     "ProcessedPage",
-    "ResolvedMetadata",
     "StructureMetadata",
     "XmpMetadata",
     "extract_info",

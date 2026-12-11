@@ -1,15 +1,12 @@
 """Data types shared across the PDF ingestion pipeline.
 
-Phase 1 introduces the intermediate extraction types (``InfoMetadata``,
-``XmpMetadata``, ``StructureMetadata``) and the resolved product
-(``ResolvedMetadata``) with per-field provenance. ``to_db_metadata()`` maps the
-result to the persisted metadata record, including provenance and extras.
+The intermediate extraction types (``InfoMetadata``, ``XmpMetadata``,
+``StructureMetadata``) are merged by ``resolve.resolve_metadata`` into the
+persisted ``rag_project.database.metadata.Metadata``.
 """
 
 from dataclasses import dataclass, field
 from datetime import datetime
-
-from rag_project.database.metadata import Metadata
 
 
 @dataclass(frozen=True)
@@ -77,10 +74,6 @@ class OutlineEntry:
     depth: int
     page: int | None
 
-    def as_dict(self) -> dict[str, object]:
-        """Return the JSON-serialisable form persisted in the metadata record."""
-        return {"title": self.title, "depth": self.depth, "page": self.page}
-
 
 @dataclass(frozen=True)
 class StructureMetadata:
@@ -89,49 +82,3 @@ class StructureMetadata:
     outline: list[OutlineEntry] = field(default_factory=list[OutlineEntry])
     page_labels: list[str | None] = field(default_factory=list[str | None])
     first_page_title: str | None = None
-
-
-@dataclass(frozen=True)
-class ResolvedMetadata:
-    """The merged, deduplicated metadata with per-field provenance.
-
-    ``sources`` maps each resolved field name to the extraction source that
-    supplied it ("xmp", "info", "outline", "first_page", or "filename").
-    Only fields that were actually populated appear in ``sources``.
-    """
-
-    title: str | None = None
-    author: str | None = None
-    subject: str | None = None
-    keywords: str | None = None
-    creator: str | None = None
-    producer: str | None = None
-    language: str | None = None
-    created_at: datetime | None = None
-    modified_at: datetime | None = None
-    page_count: int | None = None
-    file_size_bytes: int | None = None
-    page_labels: list[str | None] = field(default_factory=list[str | None])
-    outline: list[OutlineEntry] = field(default_factory=list[OutlineEntry])
-    sources: dict[str, str] = field(default_factory=dict[str, str])
-    extra: dict[str, object] = field(default_factory=dict[str, object])
-
-    def to_db_metadata(self) -> Metadata:
-        """Map to the persisted metadata record, including provenance and extras."""
-        return Metadata(
-            title=self.title,
-            author=self.author,
-            subject=self.subject,
-            keywords=self.keywords,
-            pdf_created_at=self.created_at,
-            page_count=self.page_count,
-            file_size_bytes=self.file_size_bytes,
-            creator=self.creator,
-            producer=self.producer,
-            pdf_modified_at=self.modified_at,
-            language=self.language,
-            page_labels=list(self.page_labels) or None,
-            outline=[entry.as_dict() for entry in self.outline] or None,
-            sources=dict(self.sources) or None,
-            extra=dict(self.extra) or None,
-        )

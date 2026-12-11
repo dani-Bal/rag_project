@@ -35,33 +35,26 @@ def _flatten_outline(reader: PdfReader) -> list[OutlineEntry]:
     entries: list[OutlineEntry] = []
 
     def visit(items: list[object], depth: int) -> None:
-        if len(entries) >= _MAX_OUTLINE_ENTRIES:
-            return
         for item in items:
+            if len(entries) >= _MAX_OUTLINE_ENTRIES:
+                return
             if isinstance(item, list):
                 visit(cast(list[object], item), depth + 1)
             elif isinstance(item, Destination):
                 title = normalise_text(item.title)
-                if title is None:
-                    continue
-                title = title[:_MAX_OUTLINE_TITLE_LENGTH]
-                entries.append(
-                    OutlineEntry(title=title, depth=depth, page=_destination_page(reader, item))
-                )
-                if len(entries) >= _MAX_OUTLINE_ENTRIES:
-                    return
+                if title is not None:
+                    entries.append(
+                        OutlineEntry(
+                            title=title[:_MAX_OUTLINE_TITLE_LENGTH],
+                            depth=depth,
+                            page=_destination_page(reader, item),
+                        )
+                    )
 
     try:
-        outline = reader.outline
+        visit(list(reader.outline or []), 0)
     except (PdfReadError, ValueError) as exc:
-        logger.warning("Could not read the outline; ignoring: %s", exc)
-        return []
-
-    try:
-        items: list[object] = list(outline) if outline else []
-        visit(items, 0)
-    except (PdfReadError, ValueError) as exc:
-        logger.warning("Could not flatten the outline; using partial result: %s", exc)
+        logger.warning("Could not read the outline; using partial result: %s", exc)
     return entries
 
 
@@ -96,13 +89,10 @@ def _first_page_title(pages: list[ProcessedPage]) -> str | None:
     """
     if not pages:
         return None
-    lines = pages[0].text.splitlines()
-    if not lines:
-        return None
 
     threshold = max(2, len(pages) // 2 + 1)
     repeated = _repeated_header_lines([page.text for page in pages], threshold)
-    for line in lines:
+    for line in pages[0].text.splitlines():
         stripped = line.strip()
         if _DIGITS_ONLY.fullmatch(stripped) or _ROMAN_ONLY.fullmatch(stripped):
             continue
@@ -120,10 +110,7 @@ def _repeated_header_lines(page_texts: list[str], threshold: int) -> set[str]:
     counts: dict[str, int] = {}
     for text in page_texts:
         lines = text.splitlines()
-        if not lines:
-            continue
-        region = set(lines[:3]) | set(lines[-3:])
-        for line in region:
+        for line in set(lines[:3]) | set(lines[-3:]):
             stripped = line.strip()
             if stripped:
                 counts[stripped] = counts.get(stripped, 0) + 1

@@ -1,5 +1,6 @@
 """All ORM models for interaction with the database."""
 
+from dataclasses import fields
 from datetime import UTC, datetime
 
 from pgvector.sqlalchemy import VECTOR
@@ -138,24 +139,10 @@ class MetaData(Base):
         ``Document.metadata_record``; SQLAlchemy then fills the foreign key on
         flush. ``extracted_at`` falls back to the current UTC time.
         """
-        record = cls(
-            title=metadata.title,
-            author=metadata.author,
-            subject=metadata.subject,
-            keywords=metadata.keywords,
-            page_count=metadata.page_count,
-            file_size_bytes=metadata.file_size_bytes,
-            pdf_created_at=metadata.pdf_created_at,
-            creator=metadata.creator,
-            producer=metadata.producer,
-            pdf_modified_at=metadata.pdf_modified_at,
-            language=metadata.language,
-            page_labels=metadata.page_labels,
-            outline=metadata.outline,
-            sources=metadata.sources,
-            extra=metadata.extra,
-            extracted_at=metadata.extracted_at or datetime.now(UTC),
-        )
+        # ``Metadata`` fields and the columns share their names.
+        record = cls(**{f.name: getattr(metadata, f.name) for f in fields(metadata)})
+        if record.extracted_at is None:
+            record.extracted_at = datetime.now(UTC)
         if document_id is not None:
             record.document_id = document_id
         return record
