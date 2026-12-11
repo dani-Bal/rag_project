@@ -8,6 +8,7 @@ Chunks are built directly to avoid calling an embeddings endpoint.
 import os
 from collections.abc import Iterator
 from pathlib import Path
+from uuid import uuid4
 
 import pytest
 from sqlalchemy import URL, Engine, create_engine, select, text
@@ -44,15 +45,22 @@ def engine_for_testing() -> Iterator[Engine]:
 
 @pytest.fixture
 def seeded_document(engine_for_testing: Engine) -> Iterator[int]:
-    """Insert a real seed PDF and remove it again afterwards."""
+    """Insert a real seed PDF under a unique name and remove it again afterwards.
+
+    The database may already contain ``topic-2.pdf`` because the seed documents
+    are ingested by the backend, so looking the row up by the seed file name is
+    not guaranteed to be unique. A per-test name keeps this fixture independent
+    from pre-existing data (and from leftovers of interrupted test runs).
+    """
+    document_name = f"integration-metadata-test-{uuid4().hex}-{SEED_PDF.name}"
     processed = extract_pdf(SEED_PDF.read_bytes(), filename=SEED_PDF.name)
     chunks = _chunk_fixed_size(processed.content)
     with Session(engine_for_testing) as session, session.begin():
         insert_document_into_database(
-            session, SEED_PDF.name, processed, ChunkingStrategy.FIXED_SIZE, chunks
+            session, document_name, processed, ChunkingStrategy.FIXED_SIZE, chunks
         )
         document_id = session.scalars(
-            select(Document.id).where(Document.filename == SEED_PDF.name)
+            select(Document.id).where(Document.filename == document_name)
         ).one()
     yield document_id
     with Session(engine_for_testing) as session, session.begin():
