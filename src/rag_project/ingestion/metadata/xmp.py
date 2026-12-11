@@ -1,6 +1,7 @@
 """Extraction of XMP metadata from a PDF's catalog."""
 
 import logging
+from collections.abc import Callable
 from datetime import UTC, datetime
 
 from pypdf import PdfReader
@@ -50,16 +51,24 @@ def _to_utc(value: datetime | None) -> datetime | None:
     return value.astimezone(UTC)
 
 
+def _read_property[T](name: str, getter: Callable[[], T]) -> T | None:
+    """Ignore a malformed XMP property without losing the other fields."""
+    try:
+        return getter()
+    except (AttributeError, TypeError, ValueError, PdfReadError, LimitReachedError) as exc:
+        logger.warning("Could not read XMP %s; ignoring: %s", name, exc)
+        return None
+
+
 def extract_xmp(reader: PdfReader) -> XmpMetadata | None:
     """Read XMP metadata; return ``None`` when absent or unparsable.
 
-    Any access is guarded: pypdf raises ``PdfReadError`` for invalid XML and
-    ``LimitReachedError`` when the packet exceeds the configured limits, and
-    neither may fail an upload.
+    Invalid packets and malformed individual properties are logged and ignored
+    so they cannot prevent extraction of the remaining metadata.
     """
     try:
         xmp = reader.xmp_metadata
-    except (PdfReadError, LimitReachedError) as exc:
+    except (PdfReadError, LimitReachedError, ValueError, TypeError, NotImplementedError) as exc:
         logger.warning("Invalid or oversized XMP metadata; ignoring: %s", exc)
         return None
     if xmp is None:
@@ -74,14 +83,14 @@ def extract_xmp(reader: PdfReader) -> XmpMetadata | None:
         logger.warning("Could not serialise XMP RDF; ignoring: %s", exc)
 
     return XmpMetadata(
-        title=_pick_language_value(xmp.dc_title),
-        description=_pick_language_value(xmp.dc_description),
-        creators=_normalise_list(xmp.dc_creator),
-        subjects=_normalise_list(xmp.dc_subject),
-        language=_first_language(xmp.dc_language),
-        keywords=normalise_text(xmp.pdf_keywords),
-        producer=normalise_text(xmp.pdf_producer),
-        creator_tool=normalise_text(xmp.xmp_creator_tool),
+        title=_pick_language_value(_read_property("title", lambda: xmp.dc_title)),
+        description=_pick_language_value(_read_property("description", lambda: xmp.dc_description)),
+        creators=_normalise_list(_read_property("creators", lambda: xmp.dc_creator)),
+        subjects=_normalise_list(_read_property("subjects", lambda: xmp.dc_subject)),
+        language=_first_language(_read_property("language", lambda: xmp.dc_language)),
+        keywords=normalise_text(_read_property("keywords", lambda: xmp.pdf_keywords)),
+        producer=normalise_text(_read_property("producer", lambda: xmp.pdf_producer)),
+        creator_tool=normalise_text(_read_property("creator tool", lambda: xmp.xmp_creator_tool)),
         created_at=_to_utc(_safe_date(lambda: xmp.xmp_create_date)),
         modified_at=_to_utc(_safe_date(lambda: xmp.xmp_modify_date)),
         rdf_xml=rdf_xml,

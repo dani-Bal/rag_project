@@ -65,7 +65,7 @@ def upload_document(
         )
     if extension == ".pdf":
         try:
-            processed_document = process_pdf(content)
+            processed_document = process_pdf(content, filename=file.filename)
             insert_document(
                 session=session,
                 document=processed_document,

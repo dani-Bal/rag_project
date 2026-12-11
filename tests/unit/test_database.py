@@ -1,10 +1,13 @@
 """Minimal tests for database module."""
 
 from collections.abc import Generator
+from io import BytesIO
+from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
+from pypdf import PdfWriter
 from sqlalchemy.orm import Session
 
 from rag_project.database.chunking import Chunk, ChunkingStrategy, get_embeddings
@@ -12,6 +15,7 @@ from rag_project.database.database import (
     bootstrap_database,
     insert_document,
     insert_document_into_database,
+    seed_documents,
 )
 from rag_project.database.document import ProcessedDocument
 from rag_project.database.metadata import Metadata
@@ -60,6 +64,28 @@ class TestBootstrapDatabase:
         ):
             bootstrap_database(mock_engine)
             assert mock_base.metadata.create_all.call_count == 1
+
+
+def test_seed_documents_uses_filename_for_missing_title(tmp_path: Path) -> None:
+    writer = PdfWriter()
+    writer.add_blank_page(width=200, height=200)
+    buffer = BytesIO()
+    writer.write(buffer)
+    (tmp_path / "annual_report.pdf").write_bytes(buffer.getvalue())
+
+    with (
+        patch("rag_project.database.database.get_database_url_from_config"),
+        patch("rag_project.database.database.ensure_database"),
+        patch("rag_project.database.database.create_engine"),
+        patch("rag_project.database.database.bootstrap_database"),
+        patch("rag_project.database.database.Session"),
+        patch("rag_project.database.database.insert_document") as insert,
+    ):
+        seed_documents(tmp_path)
+
+    metadata = insert.call_args.kwargs["document"].metadata
+    assert metadata.title == "annual report"
+    assert metadata.sources["title"] == "filename"
 
 
 class TestInsertDocumentIntoDatabase:

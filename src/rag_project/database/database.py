@@ -211,7 +211,7 @@ def seed_documents(src_folder: Path) -> None:
         for src_doc_path in src_folder.glob("*.pdf"):
             logger.debug(f"Processing document: {src_doc_path.name}")
             pdf_data = Path(src_doc_path).read_bytes()
-            processed_doc = process_pdf(pdf_data)
+            processed_doc = process_pdf(pdf_data, filename=src_doc_path.name)
             insert_document(
                 session=session,
                 document_name=src_doc_path.name,
@@ -244,7 +244,7 @@ if __name__ == "__main__":
 
     with Session(engine) as session, session.begin():
         pdf_data = Path(filepath).read_bytes()
-        doc1 = process_pdf(pdf_data)
+        doc1 = process_pdf(pdf_data, filename=filepath)
         insert_document(session, filepath, doc1, ChunkingStrategy.FIXED_SIZE)
     # insert_document("", None, None)
     # insert_document("test3.pdf", text, ChunkingStrategy.SEMANTIC)

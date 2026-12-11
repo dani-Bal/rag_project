@@ -119,6 +119,6 @@ def get_pdf_metadata(reader: PdfReader, file_size: int) -> Metadata:
     )
 
 
-def process_pdf(pdf_data: bytes) -> ProcessedDocument:
-    """Legacy entry point; delegates to ``extract_pdf`` without a filename."""
-    return extract_pdf(pdf_data)
+def process_pdf(pdf_data: bytes, *, filename: str | None = None) -> ProcessedDocument:
+    """Legacy entry point; optionally use the filename as a title fallback."""
+    return extract_pdf(pdf_data, filename=filename)

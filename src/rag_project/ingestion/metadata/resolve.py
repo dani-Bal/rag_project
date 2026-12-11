@@ -6,14 +6,6 @@ from ._text import normalise_text
 from .types import InfoMetadata, ProcessedPage, ResolvedMetadata, StructureMetadata, XmpMetadata
 
 
-def _choose[T](candidates: list[tuple[T | None, str]]) -> tuple[T | None, str | None]:
-    """Return the first populated candidate along with its source label."""
-    for value, source in candidates:
-        if value is not None:
-            return value, source
-    return None, None
-
-
 def _title_from_filename(filename: str | None) -> str | None:
     """Derive a title from the file name stem, or ``None``."""
     if not filename:
@@ -36,88 +28,37 @@ def resolve_metadata(
     sources: dict[str, str] = {}
     extra: dict[str, object] = {}
 
-    title, source = _choose(
-        [
-            (xmp.title if xmp else None, "xmp"),
-            (info.title, "info"),
-            (structure.outline[0].title if structure.outline else None, "outline"),
-            (structure.first_page_title, "first_page"),
-            (_title_from_filename(filename), "filename"),
-        ]
-    )
-    if title is not None and source is not None:
-        sources["title"] = source
+    def choose[T](field: str, *candidates: tuple[T | None, str]) -> T | None:
+        for value, source in candidates:
+            if value is not None:
+                sources[field] = source
+                return value
+        return None
 
-    author, source = _choose(
-        [
-            (", ".join(xmp.creators) if xmp is not None and xmp.creators else None, "xmp"),
-            (info.author, "info"),
-        ]
+    title = choose(
+        "title",
+        (xmp.title if xmp else None, "xmp"),
+        (info.title, "info"),
+        (structure.outline[0].title if structure.outline else None, "outline"),
+        (structure.first_page_title, "first_page"),
+        (_title_from_filename(filename), "filename"),
     )
-    if author is not None and source is not None:
-        sources["author"] = source
-
-    subject, source = _choose(
-        [
-            (xmp.description if xmp else None, "xmp"),
-            (info.subject, "info"),
-        ]
+    author = choose(
+        "author",
+        (", ".join(xmp.creators) if xmp and xmp.creators else None, "xmp"),
+        (info.author, "info"),
     )
-    if subject is not None and source is not None:
-        sources["subject"] = source
-
-    keywords, source = _choose(
-        [
-            (xmp.keywords if xmp else None, "xmp"),
-            (info.keywords, "info"),
-        ]
+    subject = choose("subject", (xmp.description if xmp else None, "xmp"), (info.subject, "info"))
+    keywords = choose("keywords", (xmp.keywords if xmp else None, "xmp"), (info.keywords, "info"))
+    creator = choose("creator", (xmp.creator_tool if xmp else None, "xmp"), (info.creator, "info"))
+    producer = choose("producer", (xmp.producer if xmp else None, "xmp"), (info.producer, "info"))
+    language = choose("language", (xmp.language if xmp else None, "xmp"))
+    created_at = choose(
+        "created_at", (xmp.created_at if xmp else None, "xmp"), (info.created_at, "info")
     )
-    if keywords is not None and source is not None:
-        sources["keywords"] = source
-
-    creator, source = _choose(
-        [
-            (xmp.creator_tool if xmp else None, "xmp"),
-            (info.creator, "info"),
-        ]
+    modified_at = choose(
+        "modified_at", (xmp.modified_at if xmp else None, "xmp"), (info.modified_at, "info")
     )
-    if creator is not None and source is not None:
-        sources["creator"] = source
-
-    producer, source = _choose(
-        [
-            (xmp.producer if xmp else None, "xmp"),
-            (info.producer, "info"),
-        ]
-    )
-    if producer is not None and source is not None:
-        sources["producer"] = source
-
-    language, source = _choose(
-        [
-            (xmp.language if xmp else None, "xmp"),
-        ]
-    )
-    if language is not None and source is not None:
-        sources["language"] = source
-
-    created_at, source = _choose(
-        [
-            (xmp.created_at if xmp else None, "xmp"),
-            (info.created_at, "info"),
-        ]
-    )
-    if created_at is not None and source is not None:
-        sources["created_at"] = source
-
-    modified_at, source = _choose(
-        [
-            (xmp.modified_at if xmp else None, "xmp"),
-            (info.modified_at, "info"),
-        ]
-    )
-    if modified_at is not None and source is not None:
-        sources["modified_at"] = source
 
     if info.custom:
         extra["info"] = info.custom

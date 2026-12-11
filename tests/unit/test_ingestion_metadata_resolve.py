@@ -1,5 +1,7 @@
 """Unit tests for ``rag_project.ingestion.metadata.resolve.resolve_metadata``."""
 
+from datetime import UTC, datetime
+
 from rag_project.ingestion.metadata.resolve import resolve_metadata
 from rag_project.ingestion.metadata.types import (
     InfoMetadata,
@@ -92,6 +94,23 @@ def test_keywords_producer_creator_and_dates_prefer_xmp() -> None:
     assert resolved.sources["keywords"] == "xmp"
     assert resolved.sources["producer"] == "xmp"
     assert resolved.sources["creator"] == "xmp"
+
+
+def test_date_precedence_and_provenance() -> None:
+    created = datetime(2023, 1, 1, tzinfo=UTC)
+    modified = datetime(2024, 1, 1, tzinfo=UTC)
+    resolved = resolve_metadata(
+        InfoMetadata(created_at=created, modified_at=created),
+        XmpMetadata(modified_at=modified),
+        _structure(),
+        [PAGE_ONE],
+        filename=None,
+    )
+
+    assert resolved.created_at == created
+    assert resolved.modified_at == modified
+    assert resolved.sources["created_at"] == "info"
+    assert resolved.sources["modified_at"] == "xmp"
 
 
 def test_missing_dates_are_omitted_from_sources() -> None:

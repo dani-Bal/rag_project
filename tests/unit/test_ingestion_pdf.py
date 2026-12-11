@@ -6,7 +6,7 @@ import pytest
 from pypdf import PdfWriter
 from pypdf._page import PageObject
 from pypdf.errors import PdfReadError
-from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
+from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject, NumberObject
 
 from rag_project.database.process_pdf import process_pdf as legacy_process_pdf
 from rag_project.ingestion.pdf import extract_pages, extract_pdf
@@ -107,6 +107,60 @@ def test_xmp_beats_info_on_title() -> None:
 
     assert document.metadata.title == "XMP Title"
     assert document.metadata.author == "Alice"
+
+
+def test_unsupported_xmp_stream_filter_keeps_info_metadata() -> None:
+    writer = PdfWriter()
+    writer.add_blank_page(width=200, height=200)
+    writer.add_metadata({"/Title": "Info Title"})
+    stream = DecodedStreamObject()
+    stream.set_data(b"invalid stream")
+    stream[NameObject("/Filter")] = NumberObject(42)
+    writer._root_object[NameObject("/Metadata")] = writer._add_object(stream)
+    buffer = BytesIO()
+    writer.write(buffer)
+
+    document = extract_pdf(buffer.getvalue())
+
+    assert document.metadata.title == "Info Title"
+    assert document.metadata.sources is not None
+    assert document.metadata.sources["title"] == "info"
+
+
+def test_malformed_info_dictionary_keeps_xmp_metadata() -> None:
+    writer = PdfWriter()
+    writer.add_blank_page(width=200, height=200)
+    writer._info_obj = writer._add_object(NumberObject(5))
+    stream = DecodedStreamObject()
+    stream.set_data(_XMP)
+    stream[NameObject("/Type")] = NameObject("/Metadata")
+    stream[NameObject("/Subtype")] = NameObject("/XML")
+    writer._root_object[NameObject("/Metadata")] = stream
+    buffer = BytesIO()
+    writer.write(buffer)
+
+    document = extract_pdf(buffer.getvalue())
+
+    assert document.metadata.title == "XMP Title"
+    assert document.metadata.author == "Alice"
+    assert document.metadata.sources is not None
+    assert document.metadata.sources["title"] == "xmp"
+
+
+def test_malformed_xmp_property_keeps_info_and_other_xmp_fields() -> None:
+    xmp = b"""<x:xmpmeta xmlns:x="adobe:ns:meta/">
+    <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+    <rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/"
+      dc:title="Malformed for pypdf">
+      <dc:creator><rdf:Seq><rdf:li>Alice</rdf:li></rdf:Seq></dc:creator>
+    </rdf:Description></rdf:RDF></x:xmpmeta>"""
+    pdf_bytes = _write_pdf(metadata={"/Title": "Info Title"}, texts=["content"], xmp=xmp)
+
+    document = extract_pdf(pdf_bytes)
+
+    assert document.metadata.title == "Info Title"
+    assert document.metadata.author == "Alice"
+    assert document.metadata.sources == {"title": "info", "author": "xmp", "producer": "info"}
 
 
 def test_no_metadata_document_falls_back_to_first_page() -> None:

@@ -1,9 +1,14 @@
 """Extraction of PDF ``/Info`` metadata."""
 
+import logging
+
 from pypdf import PdfReader
+from pypdf.errors import LimitReachedError, PdfReadError
 
 from ._text import _get_text, _safe_date
 from .types import InfoMetadata
+
+logger = logging.getLogger(__name__)
 
 _KNOWN_INFO_KEYS = frozenset(
     {
@@ -35,7 +40,11 @@ def _get_keywords(info: object) -> str | None:
 
 def extract_info(reader: PdfReader) -> InfoMetadata:
     """Read and normalise the document's ``/Info`` dictionary."""
-    info = reader.metadata
+    try:
+        info = reader.metadata
+    except (PdfReadError, LimitReachedError, ValueError, TypeError) as exc:
+        logger.warning("Could not read PDF Info metadata; ignoring: %s", exc)
+        return InfoMetadata()
     if info is None:
         return InfoMetadata()
 
