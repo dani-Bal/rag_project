@@ -190,6 +190,42 @@ class TestInsertDocument:
             mock_insert.assert_called_once()
 
 
+class TestInsertDocumentIntoDatabaseMetadata:
+    """The insert path must persist the extracted metadata provenance."""
+
+    @pytest.fixture
+    def mock_session(self) -> Generator[MagicMock]:
+        mock = MagicMock(spec=Session)
+        mock.begin.return_value.__enter__ = MagicMock()
+        mock.begin.return_value.__exit__ = MagicMock()
+        yield mock
+
+    def _document(self) -> ProcessedDocument:
+        metadata = Metadata(
+            title="T",
+            sources={"title": "xmp"},
+            extra={"info": {"custom": "x"}},
+        )
+        return ProcessedDocument(content="First page text.", metadata=metadata)
+
+    def _added(self, mock_session: MagicMock) -> list[Any]:
+        return [call.args[0] for call in mock_session.add.call_args_list]
+
+    def test_metadata_record_carries_provenance(self, mock_session: MagicMock) -> None:
+        insert_document_into_database(
+            mock_session,
+            "f.pdf",
+            self._document(),
+            ChunkingStrategy.FIXED_SIZE,
+            [Chunk(text="First page text.", token_count=4)],
+        )
+
+        (document,) = [item for item in self._added(mock_session) if hasattr(item, "filename")]
+        assert document.metadata_record.sources == {"title": "xmp"}
+        assert document.metadata_record.extra == {"info": {"custom": "x"}}
+        assert document.metadata_record.extracted_at is not None
+
+
 class TestAgentToolsIntegration:
     @pytest.fixture(autouse=True)
     def _reset_cache(self) -> Generator[None]:

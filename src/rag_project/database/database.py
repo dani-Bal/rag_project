@@ -17,13 +17,12 @@ from rag_project.database.chunking import Chunk, ChunkingStrategy, chunk_text
 from rag_project.database.document import ProcessedDocument
 from rag_project.database.metadata import Metadata
 from rag_project.database.models import (
-    Base,
+    Chunk as ChunkModel,
+)
+from rag_project.database.models import (
     ChunkingRun,
     Document,
     MetaData,
-)
-from rag_project.database.models import (
-    Chunk as ChunkModel,
 )
 from rag_project.database.process_pdf import process_pdf
 
@@ -80,15 +79,7 @@ def insert_document_into_database(
         filename=document_name,
         content=document.content,
         original_file=document.original_file,
-        metadata_record=MetaData(
-            title=document.metadata.title,
-            author=document.metadata.author,
-            subject=document.metadata.subject,
-            keywords=document.metadata.keywords,
-            pdf_created_at=document.metadata.pdf_created_at,
-            page_count=document.metadata.page_count,
-            file_size_bytes=document.metadata.file_size_bytes,
-        ),
+        metadata_record=MetaData.from_metadata(document.metadata),
     )
     session.add(db_document)
     session.flush()
@@ -160,6 +151,9 @@ def bootstrap_database(engine: Engine) -> None:
     """
     Create all tables in the database if they are not existing yet.
 
+    Also installs the required extensions. Existing tables are not altered;
+    ``create_all`` only creates missing tables.
+
     Args:
         engine (Engine): The engine connected to the database where the
             tables should be created.
@@ -211,10 +205,7 @@ def seed_documents(src_folder: Path) -> None:
     ensure_database(database_url)
     engine = create_engine(database_url)
 
-    # The extension must exist before SQLAlchemy creates the VECTOR column.
-    with engine.begin() as connection:
-        connection.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
-    Base.metadata.create_all(engine)
+    bootstrap_database(engine)
     num_docs_inserted = 0
     with Session(engine) as session, session.begin():
         for src_doc_path in src_folder.glob("*.pdf"):

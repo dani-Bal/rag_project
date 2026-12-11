@@ -2,9 +2,8 @@
 
 Phase 1 introduces the intermediate extraction types (``InfoMetadata``,
 ``XmpMetadata``, ``StructureMetadata``) and the resolved product
-(``ResolvedMetadata``) with per-field provenance. ``ResolvedMetadata`` carries
-the fields that Phase 2 will persist; ``to_db_metadata()`` maps the current
-database-facing subset.
+(``ResolvedMetadata``) with per-field provenance. ``to_db_metadata()`` maps the
+result to the persisted metadata record, including provenance and extras.
 """
 
 from dataclasses import dataclass, field
@@ -78,6 +77,10 @@ class OutlineEntry:
     depth: int
     page: int | None
 
+    def as_dict(self) -> dict[str, object]:
+        """Return the JSON-serialisable form persisted in the metadata record."""
+        return {"title": self.title, "depth": self.depth, "page": self.page}
+
 
 @dataclass(frozen=True)
 class StructureMetadata:
@@ -114,7 +117,7 @@ class ResolvedMetadata:
     extra: dict[str, object] = field(default_factory=dict[str, object])
 
     def to_db_metadata(self) -> Metadata:
-        """Map the fields the database persists today (Phase 2 extends this)."""
+        """Map to the persisted metadata record, including provenance and extras."""
         return Metadata(
             title=self.title,
             author=self.author,
@@ -123,4 +126,12 @@ class ResolvedMetadata:
             pdf_created_at=self.created_at,
             page_count=self.page_count,
             file_size_bytes=self.file_size_bytes,
+            creator=self.creator,
+            producer=self.producer,
+            pdf_modified_at=self.modified_at,
+            language=self.language,
+            page_labels=list(self.page_labels) or None,
+            outline=[entry.as_dict() for entry in self.outline] or None,
+            sources=dict(self.sources) or None,
+            extra=dict(self.extra) or None,
         )
