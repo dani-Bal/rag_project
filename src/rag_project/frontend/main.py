@@ -56,7 +56,7 @@ if uploaded_file is not None:
             )
         }
 
-        response = requests.post(get_settings().API_URL_upload, files=files)
+        response = requests.post(get_settings().api_url_upload, files=files)
         st.write("Button clicked")
         st.write("Status Code:", response.status_code)
         st.write("Response Text:", response.text)
@@ -107,7 +107,7 @@ if user_input:
         st.markdown(user_input)
 
     # Send user input to backend
-    response = requests.post(get_settings().API_URL_questions, json={"question": user_input})
+    response = requests.post(get_settings().api_url_questions, json={"question": user_input})
 
     # Process the response
     if response.status_code == 200:

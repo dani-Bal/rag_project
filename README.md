@@ -9,6 +9,8 @@ workflow will be added incrementally.
 ```
 rag_project/
 ├── compose.yml                 # Main Docker Compose configuration
+├── settings.toml               # Default app settings and profiles (local, docker, gwdg)
+├── .env.example                # Template for local overrides and secrets
 ├── docker/Dockerfile.backend   # Backend (FastAPI) Dockerfile
 ├── docker/Dockerfile.frontend  # Frontend (Streamlit) Dockerfile
 ├── README.md                   # This file
@@ -37,6 +39,22 @@ cp .env.example .env
 Keep real credentials in `.env`; never commit them.
 
 Run the scaffold with `uv run python -m rag_project.main`.
+
+## Configuration
+
+Checked-in defaults live in [`settings.toml`](settings.toml). Select a profile via
+`RAG_PROJECT_SETTINGS_PROFILE` in `.env` (or `get_settings(profile_name=...)`):
+
+| Profile | Use |
+| --- | --- |
+| `local` (default) | everything on the host: Postgres/Ollama/backend on `localhost` |
+| `docker` | compose network: `postgres`, `backend`, `ollama` service names (set by `compose.yml`) |
+| `gwdg` | host services plus the GWDG chat-ai API |
+
+Environment variables always override `settings.toml`. Use `.env` for secrets
+(`RAG_PROJECT_LLM_API_KEY`) and for the values `compose.yml` interpolates (`DB_*`, `OLLAMA_*`,
+`WEBUI_*`). Any other setting can be overridden as `RAG_PROJECT_<KEY>`, e.g.
+`RAG_PROJECT_DB_PASSWORD`; see [`.env.example`](.env.example).
 
 ## Docker Compose
 
@@ -98,12 +116,12 @@ docker desktop restart
 ### Get your GWDG API Key
 * when logged-in got to https://saia.gwdg.de/keys
 * click create `Create new key` and chose an expiry date
-* use the API key in your `.env` with the variable `RAG_PROJECT_LLM_API_KEY`
+* set `RAG_PROJECT_SETTINGS_PROFILE=gwdg` and use the API key in your `.env` with the variable `RAG_PROJECT_LLM_API_KEY`
 
 ### Select a model
 * Login with GWDG and got to https://saia.gwdg.de/models
 * Pick a model and copy its model ID like `deepseek-v4-flash-0731`
-* use the ID in your `.env` with the variable `RAG_PROJECT_LLM_MODEL_NAME`
+* set it as `llm_model_name` in `[profiles.gwdg]` in `settings.toml`, or override it in `.env` with `RAG_PROJECT_LLM_MODEL_NAME`
 
 
 ## Frontend URL
@@ -134,28 +152,20 @@ uv run pytest tests/unit/ --cov=rag_project --cov-report=term-missing --cov-repo
 
 ## Local CPU-only Ollama
 
-Start the bounded Ollama service with:
+The `ollama` service in `compose.yml` publishes port `7869` and keeps models in `./ollama`.
 
 ```bash
-docker compose -f docker-compose.ollama.yml up -d
-docker exec rag-project-ollama ollama pull qwen2.5:3b
-docker exec rag-project-ollama ollama pull nomic-embed-text
+docker compose up -d ollama
+docker compose exec ollama ollama pull qwen2.5:3b
 ```
 
-The Compose file caps Ollama at 16 GiB RAM and six CPUs. The default assumes an
-eight-core host, leaving two cores for the host OS; set `OLLAMA_CPUS` to your
-host CPU count minus two when that differs. To use it from either RAG script,
-set `OPENAI_BASE_URL=http://localhost:11434/v1`, any non-empty
-`OPENAI_API_KEY`, `CHAT_MODEL=openai:qwen2.5:3b`, and
-`EMBEDDING_MODEL=nomic-embed-text`.
+The `local` profile points at `http://localhost:11434/v1` (a natively installed Ollama). To use
+the compose service from the host instead, override the URL:
 
-For CPU-only interactive RAG, `qwen2.5:3b` is the practical starting point:
-it leaves headroom for the application and gives much better latency than a
-7B/8B model. Use `qwen2.5:7b` only if answer quality matters more than speed;
-it will fit under the memory cap in a quantized Ollama build but will be slower.
-`nomic-embed-text` is a local embedding model, so the Qdrant collection must
-use its vector dimension (768) rather than the 1536 dimensions used by
-`text-embedding-3-small`.
+```bash
+RAG_PROJECT_LLM_PROVIDER_URL=http://localhost:7869/v1 RAG_PROJECT_LLM_MODEL_NAME=qwen2.5:3b \
+  uv run python -m rag_project.main
+```
 
 ## Repository structure
 
