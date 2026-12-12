@@ -83,8 +83,8 @@ def suggest_metadata(content: str) -> MetadataSuggestion | None:
             f"<document>\n{content[: settings.metadata_llm_max_chars]}\n</document>",
             model_settings={"timeout": settings.metadata_llm_timeout_seconds},
         )
-    except Exception:  # noqa: BLE001 - enrichment must never fail an upload
-        logger.warning("LLM metadata enrichment failed; keeping extracted metadata")
+    except Exception as exc:  # noqa: BLE001 - enrichment must never fail an upload
+        logger.warning("LLM metadata enrichment failed: %s: %s", type(exc).__name__, exc)
         return None
     return result.output
 
