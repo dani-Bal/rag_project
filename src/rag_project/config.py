@@ -51,6 +51,15 @@ class Settings(BaseSettings):
     agent_timeout_seconds: PositiveInt = Field(
         description="Wie lange darf der Agent maximal auf eine Antwort warten", default=120
     )
+    phoenix_collector_endpoint: str | None = Field(
+        None,
+        description="Basisadresse von Phoenix, z.B. http://phoenix:6006. Wenn nicht gesetzt, ist das Tracing aus.",
+    )
+
+    phoenix_project_name: str = Field(
+        "rag-project",
+        description="Name des Projekts in der Phoenix-Oberfläche, unter dem die Traces erscheinen",
+    )
 
 
 def get_settings() -> Settings:
