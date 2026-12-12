@@ -152,7 +152,25 @@ def test_unreachable_provider_degrades_silently(
     use_settings: Callable[..., Settings],
 ) -> None:
     """The real ``suggest_metadata`` swallows provider errors; no mock involved."""
-    use_settings(llm_provider_url="http://127.0.0.1:1/v1", metadata_llm_timeout_seconds=1)
+    use_settings(
+        llm_provider_url="http://127.0.0.1:1/v1",
+        llm_api_key="test-key",
+        metadata_llm_timeout_seconds=1,
+    )
+    metadata = _metadata(title="Filename Title", sources={"title": "filename"})
+
+    result = enrich_metadata(metadata, CONTENT)
+
+    assert result is metadata
+    assert result.title == "Filename Title"
+    assert result.sources == {"title": "filename"}
+
+
+def test_missing_credentials_degrades_silently(
+    use_settings: Callable[..., Settings],
+) -> None:
+    """Building the client can fail too (CI has no ``LLM_API_KEY``); must not raise."""
+    use_settings(llm_api_key="")
     metadata = _metadata(title="Filename Title", sources={"title": "filename"})
 
     result = enrich_metadata(metadata, CONTENT)
