@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from rag_project.agent.agent import build_agent
 from rag_project.config import get_settings
-from rag_project.database.models import Base
+from rag_project.database.database import bootstrap_database
 
 
 @lru_cache
@@ -23,7 +23,7 @@ def get_session_factory() -> sessionmaker[Session]:
         database=settings.db_name,
     )
     engine = create_engine(database_url)
-    Base.metadata.create_all(engine)
+    bootstrap_database(engine)
     return sessionmaker(engine)
 
 

@@ -1,8 +1,11 @@
 from collections.abc import Iterator
+from io import BytesIO
 from pathlib import Path
+from unittest.mock import MagicMock
 
 import pytest
 from fastapi.testclient import TestClient
+from pypdf import PdfWriter
 
 from rag_project.api.dependencies import get_session
 from rag_project.main import app
@@ -56,3 +59,26 @@ def test_upload_successful(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> N
     saved = list(tmp_path.iterdir())
     assert len(saved) == 1
     assert saved[0].read_bytes() == content
+
+
+def test_pdf_upload_uses_filename_for_missing_title(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fake_session: FakeSession
+) -> None:
+    monkeypatch.setenv("RAG_PROJECT_UPLOAD_DIR", str(tmp_path))
+    insert = MagicMock()
+    monkeypatch.setattr("rag_project.api.upload.insert_document", insert)
+    writer = PdfWriter()
+    writer.add_blank_page(width=200, height=200)
+    buffer = BytesIO()
+    writer.write(buffer)
+
+    response = client.post(
+        "/documents/upload",
+        files={"file": ("annual_report.pdf", buffer.getvalue(), "application/pdf")},
+    )
+
+    assert response.status_code == 201
+    assert fake_session.committed
+    metadata = insert.call_args.kwargs["document"].metadata
+    assert metadata.title == "annual report"
+    assert metadata.sources["title"] == "filename"
