@@ -11,7 +11,6 @@ from sqlalchemy.orm import sessionmaker
 
 from rag_project.agent.agent import build_agent
 from rag_project.agent.models import AgentContext
-from rag_project.agent.tools import retrieve_most_relevant_documents
 from rag_project.api.questions import router as questions_router
 from rag_project.api.upload import router as upload_router
 from rag_project.config import get_settings
@@ -26,8 +25,7 @@ app.include_router(questions_router)
 def main() -> None:
     """Start the application scaffold."""
     settings = get_settings()
-    tools = [retrieve_most_relevant_documents]
-    agent = build_agent(tools=tools)
+    agent = build_agent()
     logger.info("Starting %s (debug=%s)", settings.app_name, settings.debug)
     database_url = URL.create(
         drivername="postgresql+psycopg",
@@ -54,7 +52,7 @@ def main() -> None:
                         embedding_client=OpenAI(
                             base_url=settings.llm_provider_url, api_key=settings.llm_api_key
                         ),
-                        embedding_model_name=settings.embedding_model,
+                        embedding_model_name=settings.embedding_model_name,
                     ),
                 )
                 print("Answer:", result)

@@ -1,11 +1,19 @@
+import logging
 from pathlib import Path
+from typing import Annotated
 from uuid import uuid4
 
-from fastapi import APIRouter, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, HTTPException, UploadFile
 from pydantic import BaseModel
+from pypdf.errors import PdfReadError
+from sqlalchemy.orm import Session
 
+from rag_project.api.dependencies import get_session
 from rag_project.config import get_settings
+from rag_project.database.database import ChunkingStrategy, insert_document
+from rag_project.database.process_pdf import process_pdf
 
+logger = logging.getLogger(__name__)
 ALLOWED_EXTENSIONS = {".pdf", ".docx", ".txt", ".md", ".markdown"}
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
@@ -26,9 +34,17 @@ class UploadResponse(BaseModel):
         415: {
             "description": "Dateityp nicht zulässig. Zulässige Dateitypen sind: PDF, DOCX, TXT und Markdown"
         },
+        422: {
+            "description": "Die Datei konnte nicht verarbeitet werden. Beispielsweise, weil sie beschädigt ist oder Text nicht lesbar ist."
+        },
+        500: {
+            "description": "Bei der Verarbeitung der Datei ist ein unerwarteter Fehler aufgetreten. Versuchen Sie es später erneut.",
+        },
     },
 )
-async def upload_document(file: UploadFile) -> UploadResponse:
+def upload_document(
+    file: UploadFile, session: Annotated[Session, Depends(get_session)]
+) -> UploadResponse:
     settings = get_settings()
     extension = Path(file.filename or "").suffix.lower()
     if extension not in ALLOWED_EXTENSIONS:
@@ -36,7 +52,7 @@ async def upload_document(file: UploadFile) -> UploadResponse:
             status_code=415,
             detail=f"Der hochgeladene Dateityp ist unzulässig. Zulässige Dateitypen sind: PDF, DOCX, TXT und MARKDOWN {sorted(ALLOWED_EXTENSIONS)}",
         )
-    content = await file.read(settings.max_file_size + 1)
+    content = file.file.read(settings.max_file_size + 1)
     if not content:
         raise HTTPException(
             status_code=400,
@@ -47,6 +63,27 @@ async def upload_document(file: UploadFile) -> UploadResponse:
             status_code=413,
             detail=f"Die hochgeladene Datei ist zu groß. Bitte laden Sie eine kleinere Datei hoch {settings.max_file_size // (1024 * 1024)} MB",
         )
+    if extension == ".pdf":
+        try:
+            processed_document = process_pdf(content)
+            insert_document(
+                session=session,
+                document=processed_document,
+                strategy=ChunkingStrategy.FIXED_SIZE,
+                document_name=file.filename or "",
+            )
+            session.commit()
+        except (ValueError, PdfReadError) as exc:
+            raise HTTPException(
+                status_code=422,
+                detail="Die Datei konnte nicht verarbeitet werden, da sie keinen lesbaren Text enthält oder die Datei beschädigt ist. Versuchen Sie eine andere Datei hochzuladen!",
+            ) from exc
+        except Exception as exc:
+            logger.exception("Beim Verarbeiten des Uploads ist ein Fehler aufgetreten.")
+            raise HTTPException(
+                status_code=500,
+                detail="Es ist ein unerwarteter Fehler aufgetreten. Bitte versuchen Sie es später erneut",
+            ) from exc
     document_id = str(uuid4())
     settings.upload_dir.mkdir(parents=True, exist_ok=True)
     target = settings.upload_dir / f"{document_id}{extension}"

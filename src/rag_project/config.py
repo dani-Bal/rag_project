@@ -6,7 +6,7 @@ from contextvars import ContextVar
 from pathlib import Path
 from typing import Any, Final
 
-from pydantic import Field, PositiveInt
+from pydantic import Field, PositiveInt, SecretStr
 from pydantic_settings import (
     BaseSettings,
     PydanticBaseSettingsSource,
@@ -44,10 +44,6 @@ class Settings(BaseSettings):
     db_user: str = Field(default="postgres")
     db_password: str = Field(default="postgres_password")
 
-    embedding_model: str = Field(
-        default="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
-        validation_alias="EMBEDDING_MODEL",
-    )
     upload_dir: Path = Path("data/local/uploads")
     max_file_size: int = 20 * 1024 * 1024  # 20 MB
 
@@ -62,6 +58,19 @@ class Settings(BaseSettings):
     llm_model_name: str = Field(
         default="gpt-3.5-turbo",
     )
+
+    embedding_model_provider_url: str = Field(
+        default="https://your-name-r-resource.cognitiveservices.azure.com/openai/v1/",
+    )
+
+    embedding_model_name: str = Field(
+        default="your-selected-model-name",
+    )
+
+    embedding_model_api_key: SecretStr = Field(
+        default=SecretStr(""),
+    )
+
     agent_timeout_seconds: PositiveInt = Field(
         description="Wie lange darf der Agent maximal auf eine Antwort warten", default=120
     )
