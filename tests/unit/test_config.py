@@ -25,10 +25,13 @@ def test_settings_defaults() -> None:
 
     assert settings.app_name == "rag-project"
     assert settings.debug is False
-    assert settings.profile_name == "local"
+    assert settings.profile_name == "local_ollama"
     assert settings.db_host == "localhost"
     assert settings.db_name == "rag_project"
     assert settings.db_port == 5432
+    assert settings.agent_timeout_seconds == 120
+    assert settings.embedding_model_name.startswith("sentence-transformers/")
+    assert settings.api_url_upload == "http://localhost:8000/documents/upload"
 
 
 def test_profile_selection() -> None:
@@ -45,6 +48,7 @@ def test_local_profile_is_usable_outside_docker() -> None:
     assert settings.db_host == "localhost"
     assert settings.llm_provider_url == "http://localhost:11434/v1"
     assert not settings.upload_dir.is_absolute()
+    assert settings.api_url_questions == "http://localhost:8000/questions"
 
 
 def test_docker_profile_uses_compose_service_names() -> None:
@@ -55,6 +59,7 @@ def test_docker_profile_uses_compose_service_names() -> None:
     assert settings.db_host == "postgres"
     assert settings.llm_provider_url == "http://ollama:11434/v1"
     assert str(settings.upload_dir).startswith("/app/")
+    assert settings.api_url_upload == "http://backend:8000/documents/upload"
 
 
 def test_database_env_vars_override_profile(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -88,6 +93,7 @@ def test_settings_read_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("RAG_PROJECT_SETTINGS_PROFILE", "gwdg")
     monkeypatch.setenv("RAG_PROJECT_LLM_PROVIDER_URL", "http://myprovider.com")
     monkeypatch.setenv("RAG_PROJECT_LLM_API_KEY", "mykey")
+    monkeypatch.setenv("RAG_PROJECT_API_URL_UPLOAD", "http://myprovider.com/upload")
 
     settings = get_settings()
 
@@ -95,6 +101,7 @@ def test_settings_read_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.debug is True
     assert settings.llm_provider_url == "http://myprovider.com"
     assert settings.llm_api_key == "mykey"
+    assert settings.api_url_upload == "http://myprovider.com/upload"
 
 
 def test_load_setting_profile(monkeypatch: pytest.MonkeyPatch) -> None:
