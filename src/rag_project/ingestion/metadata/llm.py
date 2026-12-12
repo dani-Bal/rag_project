@@ -71,14 +71,16 @@ def suggest_metadata(content: str) -> MetadataSuggestion | None:
     if not content.strip():
         return None
 
-    model = OpenAIChatModel(
-        provider=OpenAIProvider(base_url=settings.llm_provider_url, api_key=settings.llm_api_key),
-        model_name=settings.llm_model_name,
-    )
-    agent: Agent[None, MetadataSuggestion] = Agent(
-        model=model, system_prompt=SYSTEM_PROMPT, output_type=MetadataSuggestion
-    )
     try:
+        model = OpenAIChatModel(
+            provider=OpenAIProvider(
+                base_url=settings.llm_provider_url, api_key=settings.llm_api_key
+            ),
+            model_name=settings.llm_model_name,
+        )
+        agent: Agent[None, MetadataSuggestion] = Agent(
+            model=model, system_prompt=SYSTEM_PROMPT, output_type=MetadataSuggestion
+        )
         result = agent.run_sync(
             f"<document>\n{content[: settings.metadata_llm_max_chars]}\n</document>",
             model_settings={"timeout": settings.metadata_llm_timeout_seconds},

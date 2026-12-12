@@ -24,11 +24,9 @@ from rag_project.ingestion.pdf import extract_pdf
 
 pytestmark = pytest.mark.integration
 
-SEED_PDF = (
-    Path(__file__).resolve().parents[2]
-    / "seed_documents"
-    / "Thema 2 - Intelligent RAG Evaluation Platform Entwicklung und Evaluation vertrauenswürdiger KI-Wissensassistenten.pdf"
-)
+# Checked-in test asset: ``seed_documents/`` is gitignored, so integration tests must not
+# depend on it. Same document (a 3-page German task description with `/Author` and XMP).
+ASSET_PDF = Path(__file__).resolve().parents[1] / "assets" / "topic-2.pdf"
 
 
 @pytest.fixture(scope="module")
@@ -49,15 +47,15 @@ def engine_for_testing() -> Iterator[Engine]:
 
 @pytest.fixture
 def seeded_document(engine_for_testing: Engine) -> Iterator[int]:
-    """Insert a real seed PDF under a unique name and remove it again afterwards.
+    """Insert the test asset under a unique name and remove it again afterwards.
 
-    The database may already contain ``Thema 2 - Intelligent RAG Evaluation Platform Entwicklung und Evaluation vertrauenswürdiger KI-Wissensassistenten.pdf`` because the seed documents
-    are ingested by the backend, so looking the row up by the seed file name is
-    not guaranteed to be unique. A per-test name keeps this fixture independent
-    from pre-existing data (and from leftovers of interrupted test runs).
+    The database may already contain the same document because the seed documents
+    are ingested by the backend, so looking the row up by file name is not
+    guaranteed to be unique. A per-test name keeps this fixture independent from
+    pre-existing data (and from leftovers of interrupted test runs).
     """
-    document_name = f"integration-metadata-test-{uuid4().hex}-{SEED_PDF.name}"
-    processed = extract_pdf(SEED_PDF.read_bytes(), filename=SEED_PDF.name)
+    document_name = f"integration-metadata-test-{uuid4().hex}-{ASSET_PDF.name}"
+    processed = extract_pdf(ASSET_PDF.read_bytes(), filename=ASSET_PDF.name)
     chunks = _chunk_fixed_size(processed.content)
     with Session(engine_for_testing) as session, session.begin():
         insert_document_into_database(
@@ -104,7 +102,7 @@ class TestPersistedMetadata:
             ).one()
 
             assert record.page_count == 3
-            assert record.author  # Thema 2 - Intelligent RAG Evaluation Platform Entwicklung und Evaluation vertrauenswürdiger KI-Wissensassistenten.pdf has /Author
+            assert record.author  # topic-2.pdf has /Author
             assert record.producer
             assert record.sources is not None and "title" in record.sources
             assert record.extracted_at is not None
