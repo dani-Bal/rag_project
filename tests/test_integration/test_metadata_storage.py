@@ -24,7 +24,11 @@ from rag_project.ingestion.pdf import extract_pdf
 
 pytestmark = pytest.mark.integration
 
-SEED_PDF = Path(__file__).resolve().parents[2] / "seed_documents" / "topic-2.pdf"
+SEED_PDF = (
+    Path(__file__).resolve().parents[2]
+    / "seed_documents"
+    / "Thema 2 - Intelligent RAG Evaluation Platform Entwicklung und Evaluation vertrauenswürdiger KI-Wissensassistenten.pdf"
+)
 
 
 @pytest.fixture(scope="module")
@@ -47,7 +51,7 @@ def engine_for_testing() -> Iterator[Engine]:
 def seeded_document(engine_for_testing: Engine) -> Iterator[int]:
     """Insert a real seed PDF under a unique name and remove it again afterwards.
 
-    The database may already contain ``topic-2.pdf`` because the seed documents
+    The database may already contain ``Thema 2 - Intelligent RAG Evaluation Platform Entwicklung und Evaluation vertrauenswürdiger KI-Wissensassistenten.pdf`` because the seed documents
     are ingested by the backend, so looking the row up by the seed file name is
     not guaranteed to be unique. A per-test name keeps this fixture independent
     from pre-existing data (and from leftovers of interrupted test runs).
@@ -100,7 +104,7 @@ class TestPersistedMetadata:
             ).one()
 
             assert record.page_count == 3
-            assert record.author  # topic-2.pdf has /Author
+            assert record.author  # Thema 2 - Intelligent RAG Evaluation Platform Entwicklung und Evaluation vertrauenswürdiger KI-Wissensassistenten.pdf has /Author
             assert record.producer
             assert record.sources is not None and "title" in record.sources
             assert record.extracted_at is not None
