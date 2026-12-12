@@ -25,7 +25,7 @@ def test_settings_defaults() -> None:
 
     assert settings.app_name == "rag-project"
     assert settings.debug is False
-    assert settings.profile_name == "local_ollama"
+    assert settings.profile_name == "local"
     assert settings.db_host == "localhost"
     assert settings.db_name == "rag_project"
     assert settings.db_port == 5432
@@ -35,6 +35,37 @@ def test_profile_selection() -> None:
     """Test the explicit profile selection."""
     settings = get_settings(profile_name="gwdg")
     assert settings.profile_name == "gwdg"
+
+
+def test_local_profile_is_usable_outside_docker() -> None:
+    """The local profile points at host services and a repo-relative upload dir."""
+    settings = get_settings(profile_name="local")
+
+    assert settings.profile_name == "local"
+    assert settings.db_host == "localhost"
+    assert settings.llm_provider_url == "http://localhost:11434/v1"
+    assert not settings.upload_dir.is_absolute()
+
+
+def test_docker_profile_uses_compose_service_names() -> None:
+    """The docker profile addresses services on the compose network."""
+    settings = get_settings(profile_name="docker")
+
+    assert settings.profile_name == "docker"
+    assert settings.db_host == "postgres"
+    assert settings.llm_provider_url == "http://ollama:11434/v1"
+    assert str(settings.upload_dir).startswith("/app/")
+
+
+def test_database_env_vars_override_profile(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Database credentials from the environment take precedence over the profile."""
+    monkeypatch.setenv("RAG_PROJECT_SETTINGS_PROFILE", "docker")
+    monkeypatch.setenv("RAG_PROJECT_DB_PASSWORD", "from-env")
+
+    settings = get_settings()
+
+    assert settings.db_host == "postgres"
+    assert settings.db_password == "from-env"
 
 
 def test_config_loading_from_custom_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

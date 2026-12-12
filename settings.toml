@@ -1,3 +1,5 @@
+# Default profile used when no profile is requested explicitly.
+# Select another one with RAG_PROJECT_SETTINGS_PROFILE or get_settings(profile_name=...).
 default_profile = "local_ollama"
 
 # Shared application settings
@@ -7,20 +9,35 @@ debug = false
 # Shared database settings
 db_host = "localhost"
 db_name = "rag_project"
+db_user = "postgres"
+db_password = "rag_password"
 db_port = 5432
 
 # Shared RAG settings
 vector_length = 384
 embedding_model = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
-upload_dir = "data/local/uploads"
 max_file_size = 20971520
 
-
+# Outside Docker: everything runs on the host.
+# Postgres listens on localhost, Ollama on port 11434, uploads stay in the repo.
+# Usage: uv run python -m rag_project.backend.main (no container involved)
 [profiles.local_ollama]
+db_host = "localhost"
+upload_dir = "data/local/uploads"
 llm_provider_url = "http://localhost:11434/v1"
 llm_model_name = "qwen3.8-27b"
 
+# Inside Docker (compose network): service names instead of localhost,
+# uploads below the container working directory /app.
+# Selected by compose.yml via RAG_PROJECT_SETTINGS_PROFILE=docker.
+[profiles.docker]
+db_host = "postgres"
+upload_dir = "/app/data/uploads"
+llm_provider_url = "http://ollama:11434/v1"
+llm_model_name = "qwen3.8-27b"
 
+# Outside Docker, using the GWDG chat-ai API instead of a local model.
 [profiles.gwdg]
+upload_dir = "data/local/uploads"
 llm_provider_url = "https://chat-ai.academiccloud.de/v1"
 llm_model_name = "qwen3.8-27b"

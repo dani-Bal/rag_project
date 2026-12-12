@@ -32,6 +32,10 @@ services:
       - .env
     environment:
       - DATABASE_URL=postgresql://${DB_USER:-postgres}:${DB_PASSWORD:-rag_password}@postgres:${DB_PORT:-5432}/${DB_NAME:-rag_db}
+      - RAG_PROJECT_SETTINGS_PROFILE=docker
+      - RAG_PROJECT_DB_USER=${DB_USER:-postgres}
+      - RAG_PROJECT_DB_PASSWORD=${DB_PASSWORD:-rag_password}
+      - RAG_PROJECT_DB_NAME=${DB_NAME:-rag_project}
       - PYTHONPATH=${PYTHONPATH:-/app}
       - EMBEDDING_MODEL=${EMBEDDING_MODEL:-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2}
       - LLM_MODEL=${LLM_MODEL:-gpt-3.5-turbo}
@@ -68,6 +72,7 @@ services:
     environment:
       - BACKEND_URL=${BACKEND_URL:-http://backend:8000}
       - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - RAG_PROJECT_SETTINGS_PROFILE=docker
     ports:
       - "8501:8501"
     depends_on:
