@@ -5,27 +5,18 @@ import requests
 import streamlit as st
 
 from rag_project.config import get_settings
+from rag_project.frontend.styles import apply_styles
 
-# Style definition of background and the page
+# Apply custom styles from styles.py file (background, title)
+apply_styles()
+
 st.markdown(
     """
-<style>
-/* Gradient Background */
-.stApp {
-    background:
-        radial-gradient(circle at top right,
-            rgba(0,229,255,0.30),
-            transparent 40%),
-        radial-gradient(circle at 20% 40%,
-            rgba(0,229,255,0.25),
-            transparent 25%),
-        radial-gradient(circle at 70% 60%,
-            rgba(0,229,255,0.15),
-            transparent 20%),
-        #081224;
-}
-</style>
-""",
+    <div class="hero-title">
+        <h1>RAG AI Chatbot</h1>
+        <p>Ask questions based on the uploaded documents.</p>
+    </div>
+    """,
     unsafe_allow_html=True,
 )
 
@@ -98,8 +89,6 @@ st.page_link(
 )
 
 # Start of Chat
-st.header("RAG Chatbot")
-
 # Chat memory
 if "messages" not in st.session_state:
     st.session_state.messages = []

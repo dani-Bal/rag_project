@@ -1,29 +1,12 @@
 import pandas as pd
 import streamlit as st
 
+from rag_project.frontend.styles import apply_styles
+
 st.set_page_config(page_title="RAG Evaluation", page_icon="📊", layout="wide")
 
-st.markdown(
-    """
-<style>
-/* Gradient Background */
-.stApp {
-    background:
-        radial-gradient(circle at top right,
-            rgba(0,229,255,0.30),
-            transparent 40%),
-        radial-gradient(circle at 20% 40%,
-            rgba(0,229,255,0.25),
-            transparent 25%),
-        radial-gradient(circle at 70% 60%,
-            rgba(0,229,255,0.15),
-            transparent 20%),
-        #081224;
-}
-</style>
-""",
-    unsafe_allow_html=True,
-)
+# Apply custom styles from styles.py file (background, title)
+apply_styles()
 
 # Style definitions for the navigation bar
 st.markdown(
