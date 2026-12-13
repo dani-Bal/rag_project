@@ -5,7 +5,7 @@ from opentelemetry import trace
 from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
-from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+from opentelemetry.sdk.trace.export import BatchSpanProcessor
 from pydantic_ai import Agent
 
 logger = logging.getLogger(__name__)
@@ -20,7 +20,7 @@ def setup_tracing(address: str | None, project_name: str) -> None:
     exporter = OTLPSpanExporter(endpoint=address + "/v1/traces")
 
     provider.add_span_processor(OpenInferenceSpanProcessor())
-    provider.add_span_processor(SimpleSpanProcessor(exporter))
+    provider.add_span_processor(BatchSpanProcessor(exporter))
 
     trace.set_tracer_provider(provider)
     Agent.instrument_all()
