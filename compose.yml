@@ -55,6 +55,7 @@ services:
       - CHUNK_OVERLAP=${CHUNK_OVERLAP:-200}
       - TOP_K=${TOP_K:-5}
       - RAG_PROJECT_SEED_DOCUMENTS_DIR=${RAG_PROJECT_SEED_DOCUMENTS_DIR:-/opt/seed_documents}
+      - RAG_PROJECT_PHOENIX_COLLECTOR_ENDPOINT=http://phoenix:6006
     ports:
       - "8000:8000"
     depends_on:
