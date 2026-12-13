@@ -1,32 +1,22 @@
 import pandas as pd
 import streamlit as st
 
-from rag_project.frontend.styles import apply_styles
+from rag_project.frontend.styles import apply_styles_evaluation, apply_styles_general
 
 st.set_page_config(page_title="RAG Evaluation", page_icon="📊", layout="wide")
 
-# Apply custom styles from styles.py file (background, title)
-apply_styles()
-
-# Style definitions for the navigation bar
-st.markdown(
-    """
-<style>
-/* Sidebar */
-[data-testid="stSidebar"] {
-    background:
-        radial-gradient(circle at bottom left,
-            rgba(0,229,255,0.25),
-            transparent 35%),
-        radial-gradient(circle at 16% 19%,
-            rgba(0,229,255,0.9),
-            transparent 5%),
-        #081224;
-}
-</style>
-""",
-    unsafe_allow_html=True,
+# button to swith back to main
+st.page_link(
+    "main.py",
+    label="Click here to switch back to the start page",
+    # icon="💬"
 )
+
+# Apply custom styles from styles.py file (background, title)
+apply_styles_general()
+apply_styles_evaluation()
+
+st.divider()
 
 # --------------------------------------------------
 # Examplary data for demonstration purposes
@@ -53,15 +43,6 @@ cost = 0.012
 # --------------------------------------------------
 # Header
 # --------------------------------------------------
-
-# button to swith back to main
-st.page_link(
-    "main.py",
-    label="Click here to switch back to the start page",
-    # icon="💬"
-)
-
-st.title("📊 RAG Evaluation Dashboard")
 
 st.divider()
 

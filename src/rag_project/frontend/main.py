@@ -1,6 +1,6 @@
 import streamlit as st
 
-from rag_project.frontend.styles import apply_styles
+from rag_project.frontend.styles import apply_styles_general, apply_styles_main
 
 st.set_page_config(
     page_title="RAG system",
@@ -9,37 +9,8 @@ st.set_page_config(
 )
 
 # Apply custom styles from styles.py file (background, title)
-apply_styles()
-
-st.markdown(
-    """
-    <div class="hero-title">
-        <h1>RAG Research Assistant</h1>
-        <p>Upload documents and ask questions.</p>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
-
-# Style definition for sidebar
-st.markdown(
-    """
-<style>
-/* Sidebar */
-[data-testid="stSidebar"] {
-    background:
-        radial-gradient(circle at bottom left,
-            rgba(0,229,255,0.25),
-            transparent 35%),
-        radial-gradient(circle at 16% 11%,
-            rgba(0,229,255,0.9),
-            transparent 5%),
-        #081224;
-}
-</style>
-""",
-    unsafe_allow_html=True,
-)
+apply_styles_general()
+apply_styles_main()
 
 st.divider()
 

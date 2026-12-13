@@ -5,72 +5,20 @@ import requests
 import streamlit as st
 
 from rag_project.config import get_settings
-from rag_project.frontend.styles import apply_styles
+from rag_project.frontend.styles import apply_styles_chatbot, apply_styles_general
 
-# Apply custom styles from styles.py file (background, title)
-apply_styles()
-
-st.markdown(
-    """
-    <div class="hero-title">
-        <h1>RAG AI Chatbot</h1>
-        <p>Ask questions based on the uploaded documents.</p>
-    </div>
-    """,
-    unsafe_allow_html=True,
+# button to swith back to main
+st.page_link(
+    "main.py",
+    label="Click here to switch back to the start page",
+    # icon="💬"
 )
 
-# Style definitions for the navigation bar
-st.markdown(
-    """
-<style>
-/* Sidebar */
-[data-testid="stSidebar"] {
-    background:
-        radial-gradient(circle at bottom left,
-            rgba(0,229,255,0.25),
-            transparent 35%),
-        radial-gradient(circle at 16% 15%,
-            rgba(0,229,255,0.9),
-            transparent 5%),
-        #081224;
-}
-</style>
-""",
-    unsafe_allow_html=True,
-)
+# Apply custom styles from styles.py file (background, title, chatbot)
+apply_styles_general()
+apply_styles_chatbot()
 
-# Style definition of the chat messages
-st.markdown(
-    """
-<style>
-[data-testid="stChatMessage"] {
-    background: rgba(15,23,42,0.6);
-    border: 2px solid rgba(0,229,255,0.25);
-    border-radius: 10px;
-    margin-bottom: 15px;
-    box-shadow: 0 0 25px rgba(0,229,255,0.15);
-    padding: 15px 20px 15px 20px;
-}
-</style>
-""",
-    unsafe_allow_html=True,
-)
-
-# Style definition of the user input box
-st.markdown(
-    """
-<style>
-[data-testid="stChatInput"] {
-    background: rgba(15,23,42,0.6);
-    border: 2px solid rgba(0,229,255,0.8);
-    border-radius: 10px;
-    box-shadow: 0 0 30px rgba(0,229,255,0.08);
-}
-</style>
-""",
-    unsafe_allow_html=True,
-)
+st.divider()
 
 USER_AVATAR = ":material/person:"
 ASSISTANT_AVATAR = ":material/database:"
@@ -80,13 +28,6 @@ class ChatMessage(TypedDict):
     role: str
     content: str
 
-
-# button to swith back to main
-st.page_link(
-    "main.py",
-    label="Click here to switch back to the start page",
-    # icon="💬"
-)
 
 # Start of Chat
 # Chat memory
