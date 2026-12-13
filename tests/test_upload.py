@@ -1,11 +1,29 @@
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
+from rag_project.api.dependencies import get_session
 from rag_project.main import app
 
 client = TestClient(app)
+
+
+class FakeSession:
+    def __init__(self) -> None:
+        self.committed = False
+
+    def commit(self) -> None:
+        self.committed = True
+
+
+@pytest.fixture(autouse=True)
+def fake_session() -> Iterator[FakeSession]:
+    session = FakeSession()
+    app.dependency_overrides[get_session] = lambda: session
+    yield session
+    app.dependency_overrides.clear()
 
 
 def test_rejects_png() -> None:
