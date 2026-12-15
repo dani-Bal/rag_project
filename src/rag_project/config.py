@@ -15,6 +15,7 @@ class Settings(BaseSettings):
 
     API_URL_upload: str = Field(default="http://backend:8000/documents/upload")
     API_URL_questions: str = Field(default="http://backend:8000/questions")
+    API_URL_documents: str = Field(default="http://backend:8000/documents")
 
     db_host: str = Field("localhost", validation_alias="DB_HOST")
     db_port: int = Field(5432, validation_alias="DB_PORT")
@@ -37,7 +38,7 @@ class Settings(BaseSettings):
     )
 
     llm_provider_url: str = Field(
-        default="https://chat-ai.academiccloud.de/v1/",
+        default="https://api.openai.com/v1",
         validation_alias="LLM_PROVIDER_URL",
     )
 
