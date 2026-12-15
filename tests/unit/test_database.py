@@ -1,10 +1,13 @@
 """Minimal tests for database module."""
 
 from collections.abc import Generator
+from io import BytesIO
+from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
+from pypdf import PdfWriter
 from sqlalchemy.orm import Session
 
 from rag_project.database.chunking import Chunk, ChunkingStrategy, get_embeddings
@@ -12,6 +15,7 @@ from rag_project.database.database import (
     bootstrap_database,
     insert_document,
     insert_document_into_database,
+    seed_documents,
 )
 from rag_project.database.document import ProcessedDocument
 from rag_project.database.metadata import Metadata
@@ -60,6 +64,28 @@ class TestBootstrapDatabase:
         ):
             bootstrap_database(mock_engine)
             assert mock_base.metadata.create_all.call_count == 1
+
+
+def test_seed_documents_uses_filename_for_missing_title(tmp_path: Path) -> None:
+    writer = PdfWriter()
+    writer.add_blank_page(width=200, height=200)
+    buffer = BytesIO()
+    writer.write(buffer)
+    (tmp_path / "annual_report.pdf").write_bytes(buffer.getvalue())
+
+    with (
+        patch("rag_project.database.database.get_database_url_from_config"),
+        patch("rag_project.database.database.ensure_database"),
+        patch("rag_project.database.database.create_engine"),
+        patch("rag_project.database.database.bootstrap_database"),
+        patch("rag_project.database.database.Session"),
+        patch("rag_project.database.database.insert_document") as insert,
+    ):
+        seed_documents(tmp_path)
+
+    metadata = insert.call_args.kwargs["document"].metadata
+    assert metadata.title == "annual report"
+    assert metadata.sources["title"] == "filename"
 
 
 class TestInsertDocumentIntoDatabase:
@@ -188,6 +214,42 @@ class TestInsertDocument:
             insert_document(mock_session, "f.pdf", sample_document, ChunkingStrategy.SEMANTIC)
             mock_chunk.assert_called_once_with("Test content.", ChunkingStrategy.SEMANTIC)
             mock_insert.assert_called_once()
+
+
+class TestInsertDocumentIntoDatabaseMetadata:
+    """The insert path must persist the extracted metadata provenance."""
+
+    @pytest.fixture
+    def mock_session(self) -> Generator[MagicMock]:
+        mock = MagicMock(spec=Session)
+        mock.begin.return_value.__enter__ = MagicMock()
+        mock.begin.return_value.__exit__ = MagicMock()
+        yield mock
+
+    def _document(self) -> ProcessedDocument:
+        metadata = Metadata(
+            title="T",
+            sources={"title": "xmp"},
+            extra={"info": {"custom": "x"}},
+        )
+        return ProcessedDocument(content="First page text.", metadata=metadata)
+
+    def _added(self, mock_session: MagicMock) -> list[Any]:
+        return [call.args[0] for call in mock_session.add.call_args_list]
+
+    def test_metadata_record_carries_provenance(self, mock_session: MagicMock) -> None:
+        insert_document_into_database(
+            mock_session,
+            "f.pdf",
+            self._document(),
+            ChunkingStrategy.FIXED_SIZE,
+            [Chunk(text="First page text.", token_count=4)],
+        )
+
+        (document,) = [item for item in self._added(mock_session) if hasattr(item, "filename")]
+        assert document.metadata_record.sources == {"title": "xmp"}
+        assert document.metadata_record.extra == {"info": {"custom": "x"}}
+        assert document.metadata_record.extracted_at is not None
 
 
 class TestAgentToolsIntegration:
