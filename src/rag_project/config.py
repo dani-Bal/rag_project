@@ -60,6 +60,10 @@ class Settings(BaseSettings):
         description="Wie lange darf der Agent maximal auf eine Antwort warten", default=120
     )
 
+    chat_history_max_turns: PositiveInt = Field(
+        description="Wie viele vergangene Frage/Antwort-Runden der Agent sieht", default=10
+    )
+
 
 def get_settings() -> Settings:
     """Return application settings loaded from the current environment."""

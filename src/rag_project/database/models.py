@@ -1,5 +1,6 @@
 """All ORM models for interaction with the database."""
 
+import uuid
 from datetime import datetime
 
 from pgvector.sqlalchemy import VECTOR
@@ -112,4 +113,18 @@ class MetaData(Base):
     )
     pdf_created_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True, default=None
+    )
+
+
+class ChatTurn(Base):
+    """One agent run (question, tool calls, answer) of a conversation."""
+
+    __tablename__ = "chat_turns"
+    __table_args__ = (Index("idx_chat_turns_conversation_id", "conversation_id", "id"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True, init=False)
+    conversation_id: Mapped[uuid.UUID] = mapped_column(nullable=False)
+    messages: Mapped[list[dict[str, object]]] = mapped_column(JSONB, nullable=False)
+    created_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=True, default=None
     )
