@@ -60,6 +60,19 @@ class Settings(BaseSettings):
         description="Wie lange darf der Agent maximal auf eine Antwort warten", default=120
     )
 
+    metadata_llm_enabled: bool = Field(
+        default=False,
+        description="PDF-Metadaten optional per LLM ergänzen (deaktiviert: nur native PDF-Metadaten)",
+    )
+    metadata_llm_max_chars: int = Field(
+        default=8000,
+        description="Maximale Anzahl Zeichen des Dokumenttexts, die dem LLM übergeben werden",
+    )
+    metadata_llm_timeout_seconds: PositiveInt = Field(
+        default=30,
+        description="Maximale Wartezeit auf die LLM-Metadaten-Anreicherung",
+    )
+
 
 def get_settings() -> Settings:
     """Return application settings loaded from the current environment."""
