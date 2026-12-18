@@ -11,13 +11,14 @@ from sqlalchemy.orm import sessionmaker
 
 from rag_project.agent.agent import build_agent
 from rag_project.agent.models import AgentContext
+from rag_project.api.dependencies import conversation_store_lifespan
 from rag_project.api.questions import router as questions_router
 from rag_project.api.upload import router as upload_router
 from rag_project.config import get_settings
 from rag_project.database.database import bootstrap_database, seed_documents
 
 logger = logging.getLogger(__name__)
-app = FastAPI(title="RAG Project", version="0.1.0")
+app = FastAPI(title="RAG Project", version="0.1.0", lifespan=conversation_store_lifespan)
 app.include_router(upload_router)
 app.include_router(questions_router)
 
