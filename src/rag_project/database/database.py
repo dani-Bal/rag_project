@@ -174,7 +174,6 @@ def bootstrap_database(engine: Engine) -> None:
     from rag_project.database.metadata import Metadata  # noqa: F401, F811
     from rag_project.database.models import (
         Base,  # noqa: F811
-        ChatTurn,  # noqa: F401
         ChunkingRun,  # noqa: F401, F811
         Document,  # noqa: F401, F811
         MetaData,  # noqa: F401, F811

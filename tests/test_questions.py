@@ -1,35 +1,23 @@
 from collections.abc import Iterator
 from uuid import UUID, uuid4
 
+import anyio
 import pytest
 from fastapi.testclient import TestClient
 from pydantic_ai import Agent, ModelMessage, ModelRequest, ModelResponse, TextPart, UserPromptPart
+from pydantic_ai.conversation_store import InMemoryConversationStore
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
-from rag_project.api import questions
-from rag_project.api.dependencies import get_agent, get_embedding_client, get_session
+from rag_project.api.dependencies import (
+    get_agent,
+    get_conversation_store,
+    get_embedding_client,
+    get_session,
+)
 from rag_project.main import app
 
 client = TestClient(app)
 ANSWER = "Dies ist eine TESTAntwort auf die Frage."
-
-
-class FakeStore:
-    """In-memory replacement for load_history/save_turn."""
-
-    def __init__(self) -> None:
-        self.turns: dict[UUID, list[list[ModelMessage]]] = {}
-
-    def load_history(
-        self, session: object, conversation_id: UUID, max_turns: int
-    ) -> list[ModelMessage]:
-        return [m for turn in self.turns.get(conversation_id, [])[-max_turns:] for m in turn]
-
-    def save_turn(
-        self, session: object, conversation_id: UUID, messages: list[ModelMessage]
-    ) -> None:
-        self.turns.setdefault(conversation_id, []).append(list(messages))
-
 
 received: list[list[ModelMessage]] = []
 
@@ -44,19 +32,17 @@ def fail(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
 
 
 @pytest.fixture
-def store(monkeypatch: pytest.MonkeyPatch) -> FakeStore:
-    fake = FakeStore()
-    monkeypatch.setattr(questions, "load_history", fake.load_history)
-    monkeypatch.setattr(questions, "save_turn", fake.save_turn)
-    return fake
+def store() -> InMemoryConversationStore:
+    return InMemoryConversationStore()
 
 
 @pytest.fixture(autouse=True)
-def override_dependencies(store: FakeStore) -> Iterator[None]:
+def override_dependencies(store: InMemoryConversationStore) -> Iterator[None]:
     received.clear()
     app.dependency_overrides[get_session] = lambda: None
     app.dependency_overrides[get_embedding_client] = lambda: None
     app.dependency_overrides[get_agent] = lambda: Agent(FunctionModel(answer), instructions="x")
+    app.dependency_overrides[get_conversation_store] = lambda: store
     yield
     app.dependency_overrides.clear()
 
@@ -80,11 +66,11 @@ def test_valid_question() -> None:
     UUID(body["conversation_id"])
 
 
-def test_new_conversation_is_saved(store: FakeStore) -> None:
+def test_new_conversation_is_saved(store: InMemoryConversationStore) -> None:
     body = client.post("/questions", json={"question": "Frage 1"}).json()
-    conversation_id = UUID(body["conversation_id"])
-    assert list(store.turns) == [conversation_id]
-    assert user_prompts(store.turns[conversation_id][0]) == ["Frage 1"]
+    conversation = anyio.run(store.load, body["conversation_id"])
+    assert conversation is not None
+    assert user_prompts(conversation.messages) == ["Frage 1"]
 
 
 def test_follow_up_question_receives_history() -> None:
@@ -112,7 +98,7 @@ def test_rejects_invalid_conversation_id() -> None:
     assert response.status_code == 422
 
 
-def test_returns_500_on_agent_error(store: FakeStore) -> None:
+def test_returns_500_on_agent_error(store: InMemoryConversationStore) -> None:
     app.dependency_overrides[get_agent] = lambda: Agent(FunctionModel(fail))
     response = client.post("/questions", json={"question": "Warum ist die Banane krumm?"})
     assert response.status_code == 500
@@ -120,4 +106,4 @@ def test_returns_500_on_agent_error(store: FakeStore) -> None:
         response.json()["detail"]
         == "Ein unerwarteter Fehler ist aufgetreten. Versuchen Sie es bitte später erneut."
     )
-    assert store.turns == {}
+    assert anyio.run(store.list_conversations) == []
