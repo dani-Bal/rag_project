@@ -20,7 +20,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-    command: ["postgres", "-c", "shared_preload_libraries=pg_search"]
+    command: ["postgres", "-c", "shared_preload_libraries=pg_search,pg_cron"]
 
   phoenix:
     image: arizephoenix/phoenix:version-22.2.0
