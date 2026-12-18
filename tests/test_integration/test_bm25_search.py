@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from rag_project.database.database import bootstrap_database
 from rag_project.database.models import Chunk, ChunkingRun, Document, MetaData
-from rag_project.database.retrieval import search_bm25
+from rag_project.database.retrieval.search import search_bm25
 
 pytestmark = pytest.mark.integration
 

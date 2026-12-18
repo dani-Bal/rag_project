@@ -6,7 +6,7 @@ from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.providers.openai import OpenAIProvider
 
 from rag_project.agent.models import AgentContext
-from rag_project.agent.tools import search_by_keywords_bm25, search_chunks_semantically
+from rag_project.agent.tools import search_hybrid
 from rag_project.config import get_settings
 
 SYSTEM_PROMPT: Final[str] = (
@@ -21,7 +21,7 @@ def get_tools() -> list[Callable[..., Any]]:
     Returns:
         list[Callable[..., Any]]: The tools for usage in the RAG-Agent.
     """
-    return [search_chunks_semantically, search_by_keywords_bm25]
+    return [search_hybrid]
 
 
 def build_agent() -> Agent:
