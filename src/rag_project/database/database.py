@@ -1,23 +1,11 @@
 # Autor: Carsten Ostlender & Daniel Balbach, 2026
 # TODO: Unit Tests
-# Chunking in eigene Datei auslagern, um die Logik zu trennen und die Lesbarkeit zu verbessern.
-# DB und Chunking trennen
 import logging
 import sys
-from enum import StrEnum
 from pathlib import Path
 
 import psycopg
-from chonkie import (
-    Chunk,
-    LateChunker,
-    RecursiveChunker,
-    SemanticChunker,
-    SentenceChunker,
-    TokenChunker,
-)
 from psycopg import sql
-from sentence_transformers import SentenceTransformer
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy import text as sql_text
 from sqlalchemy.engine import URL, make_url
@@ -25,16 +13,16 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from rag_project.config import get_settings
+from rag_project.database.chunking import Chunk, ChunkingStrategy, chunk_text
 from rag_project.database.document import ProcessedDocument
 from rag_project.database.metadata import Metadata
 from rag_project.database.models import (
-    Base,
+    Chunk as ChunkModel,
+)
+from rag_project.database.models import (
     ChunkingRun,
     Document,
     MetaData,
-)
-from rag_project.database.models import (
-    Chunk as ChunkModel,
 )
 from rag_project.database.process_pdf import process_pdf
 
@@ -53,18 +41,6 @@ url = URL.create(
 )
 
 engine = create_engine(url, pool_pre_ping=True)
-
-
-class ChunkingStrategy(StrEnum):
-    FIXED_SIZE = "fixed_size"
-    RECURSIVE = "recursive"
-    SEMANTIC = "semantic"
-    LATE = "late"
-    SENTENCE = "sentence"
-
-
-token_count = 35
-threshold_length = 0.65
 
 
 def get_database_url_from_config() -> URL:
@@ -103,15 +79,7 @@ def insert_document_into_database(
         filename=document_name,
         content=document.content,
         original_file=document.original_file,
-        metadata_record=MetaData(
-            title=document.metadata.title,
-            author=document.metadata.author,
-            subject=document.metadata.subject,
-            keywords=document.metadata.keywords,
-            pdf_created_at=document.metadata.pdf_created_at,
-            page_count=document.metadata.page_count,
-            file_size_bytes=document.metadata.file_size_bytes,
-        ),
+        metadata_record=MetaData.from_metadata(document.metadata),
     )
     session.add(db_document)
     session.flush()
@@ -121,7 +89,7 @@ def insert_document_into_database(
         document_id=db_document.id,
         strategy=strategy.value,
         parameters={},
-        embedding_model=settings.embedding_model,
+        embedding_model=settings.embedding_model_name,
     )
     session.add(chunking_run)
     session.flush()
@@ -162,72 +130,7 @@ def insert_document(
 
     # Chunking Strategie auswählen
     chunks = chunk_text(content, strategy)
-    # insert_into_database(document_name, document, strategy, chunks, embedding_model)
     insert_document_into_database(session, document_name, document, strategy, chunks)
-
-
-def chunk_text(content: str, strategy: ChunkingStrategy) -> list[Chunk]:
-    if not content.strip():
-        raise ValueError("Inhalt darf nicht leer sein.")
-
-    if not isinstance(strategy, ChunkingStrategy):
-        raise ValueError("Strategie muss vorhanden  sein.")
-
-    chunks = []
-    # Chunking Strategie auswählen
-    try:
-        match strategy:
-            case ChunkingStrategy.FIXED_SIZE:
-                chunker = TokenChunker(tokenizer="word", chunk_size=token_count, chunk_overlap=5)
-                chunks = chunker.chunk(content)
-                print("Fixed size strategy")
-            case ChunkingStrategy.SENTENCE:
-                chunker = SentenceChunker(tokenizer="word", chunk_size=token_count)
-                chunks = chunker.chunk(content)
-                print("Sentence strategy")
-            case ChunkingStrategy.RECURSIVE:
-                chunker = RecursiveChunker(tokenizer="word", chunk_size=token_count)
-                chunks = chunker.chunk(content)
-                print("Recursive strategy")
-            case ChunkingStrategy.SEMANTIC:
-                settings = get_settings()
-                embedding_model = settings.embedding_model
-                chunker = SemanticChunker(
-                    embedding_model=embedding_model,
-                    chunk_size=token_count,
-                    threshold=threshold_length,
-                )
-                chunks = chunker.chunk(content)
-                print("Semantic strategy")
-            case ChunkingStrategy.LATE:
-                settings = get_settings()
-                embedding_model = settings.embedding_model
-                chunker = LateChunker(embedding_model=embedding_model, chunk_size=token_count)
-                chunks = chunker.chunk(content)
-                print("Late strategy")
-            case _:
-                raise Exception("Bitte geben Sie eine gültige Strategie an.")
-
-    except Exception:
-        raise
-
-    # Fehlende Embeddings erzeugen
-    ###Verloren gegangen beim Merging. Mit KI erzeugt.
-    missing_chunks = [chunk for chunk in chunks if chunk.embedding is None]
-
-    if missing_chunks:
-        settings = get_settings()
-        model = SentenceTransformer(settings.embedding_model)
-
-        embeddings = model.encode(
-            [chunk.text for chunk in missing_chunks],
-            convert_to_numpy=True,
-        )
-
-        for chunk, embedding in zip(missing_chunks, embeddings, strict=True):
-            chunk.embedding = embedding
-    ###Ende KI-Block
-    return chunks
 
 
 # KI Generiert Verbindung testen
@@ -244,10 +147,12 @@ def test_connection() -> None:
         print("Datenbankverbindung fehlgeschlagen:", error)
 
 
-# TODO add call in main entrypoint
 def bootstrap_database(engine: Engine) -> None:
     """
     Create all tables in the database if they are not existing yet.
+
+    Also installs the required extensions. Existing tables are not altered;
+    ``create_all`` only creates missing tables.
 
     Args:
         engine (Engine): The engine connected to the database where the
@@ -256,6 +161,9 @@ def bootstrap_database(engine: Engine) -> None:
     # The extension must exist before SQLAlchemy creates the VECTOR column.
     with engine.begin() as connection:
         connection.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
+
+    with engine.begin() as connection:
+        connection.execute(text("CREATE EXTENSION IF NOT EXISTS pg_search"))
 
     from rag_project.database.metadata import Metadata  # noqa: F401, F811
     from rag_project.database.models import (
@@ -297,16 +205,13 @@ def seed_documents(src_folder: Path) -> None:
     ensure_database(database_url)
     engine = create_engine(database_url)
 
-    # The extension must exist before SQLAlchemy creates the VECTOR column.
-    with engine.begin() as connection:
-        connection.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
-    Base.metadata.create_all(engine)
+    bootstrap_database(engine)
     num_docs_inserted = 0
     with Session(engine) as session, session.begin():
         for src_doc_path in src_folder.glob("*.pdf"):
             logger.debug(f"Processing document: {src_doc_path.name}")
             pdf_data = Path(src_doc_path).read_bytes()
-            processed_doc = process_pdf(pdf_data)
+            processed_doc = process_pdf(pdf_data, filename=src_doc_path.name)
             insert_document(
                 session=session,
                 document_name=src_doc_path.name,
@@ -339,7 +244,7 @@ if __name__ == "__main__":
 
     with Session(engine) as session, session.begin():
         pdf_data = Path(filepath).read_bytes()
-        doc1 = process_pdf(pdf_data)
+        doc1 = process_pdf(pdf_data, filename=filepath)
         insert_document(session, filepath, doc1, ChunkingStrategy.FIXED_SIZE)
     # insert_document("", None, None)
     # insert_document("test3.pdf", text, ChunkingStrategy.SEMANTIC)

@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from pydantic import Field, PositiveInt
+from pydantic import Field, PositiveInt, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -23,10 +23,6 @@ class Settings(BaseSettings):
     db_user: str = Field(validation_alias="DB_USER")
     db_password: str = Field(validation_alias="DB_PASSWORD")
 
-    embedding_model: str = Field(
-        default="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
-        validation_alias="EMBEDDING_MODEL",
-    )
     upload_dir: Path = Path("data/local/uploads")
     max_file_size: int = 20 * 1024 * 1024  # 20 MB
 
@@ -38,8 +34,7 @@ class Settings(BaseSettings):
     )
 
     llm_provider_url: str = Field(
-        default="https://api.openai.com/v1",
-        validation_alias="LLM_PROVIDER_URL",
+        default="https://chat-ai.academiccloud.de/v1/",
     )
 
     llm_api_key: str = Field(
@@ -49,8 +44,34 @@ class Settings(BaseSettings):
     llm_model_name: str = Field(
         default="gpt-3.5-turbo",
     )
+
+    embedding_model_provider_url: str = Field(
+        default="https://your-name-r-resource.cognitiveservices.azure.com/openai/v1/",
+    )
+
+    embedding_model_name: str = Field(
+        default="your-selected-model-name",
+    )
+
+    embedding_model_api_key: SecretStr = Field(
+        default=SecretStr(""),
+    )
+
     agent_timeout_seconds: PositiveInt = Field(
         description="Wie lange darf der Agent maximal auf eine Antwort warten", default=120
+    )
+
+    metadata_llm_enabled: bool = Field(
+        default=False,
+        description="PDF-Metadaten optional per LLM ergänzen (deaktiviert: nur native PDF-Metadaten)",
+    )
+    metadata_llm_max_chars: int = Field(
+        default=8000,
+        description="Maximale Anzahl Zeichen des Dokumenttexts, die dem LLM übergeben werden",
+    )
+    metadata_llm_timeout_seconds: PositiveInt = Field(
+        default=30,
+        description="Maximale Wartezeit auf die LLM-Metadaten-Anreicherung",
     )
 
 
