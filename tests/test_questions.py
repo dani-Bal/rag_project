@@ -3,6 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic_ai.exceptions import ModelConnectionError
 
 from rag_project.api.dependencies import get_agent, get_embedding_client, get_session
 from rag_project.main import app
@@ -22,6 +23,13 @@ class FailingAgent:
         self, question: str, deps: object, model_settings: dict[str, object] | None = None
     ) -> SimpleNamespace:
         raise Exception("Simulierter TESTFehler beim Beantworten der Frage.")
+
+
+class UnreachableModelAgent:
+    def run_sync(
+        self, question: str, deps: object, model_settings: dict[str, object] | None = None
+    ) -> SimpleNamespace:
+        raise ModelConnectionError("model_name", "Sprachmodell aktuell nicht erreichbar.")
 
 
 @pytest.fixture(autouse=True)
@@ -57,4 +65,15 @@ def test_returns_500_on_agent_error() -> None:
     assert (
         body["detail"]
         == "Ein unerwarteter Fehler ist aufgetreten. Versuchen Sie es bitte später erneut."
+    )
+
+
+def test_returns_502_on_model_connection_error() -> None:
+    app.dependency_overrides[get_agent] = lambda: UnreachableModelAgent()
+    response = client.post("/questions", json={"question": "Warum ist die Banane krumm?"})
+    assert response.status_code == 502
+    body = response.json()
+    assert (
+        body["detail"]
+        == "Das Sprachmodell ist derzeit nicht verfügbar. Bitte versuchen Sie es in einigen Minuten erneut."
     )

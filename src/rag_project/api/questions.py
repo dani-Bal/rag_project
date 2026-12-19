@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from openai import OpenAI
 from pydantic import BaseModel, Field
 from pydantic_ai import Agent
+from pydantic_ai.exceptions import ModelAPIError
 from sqlalchemy.orm import Session
 
 from rag_project.agent.models import AgentContext
@@ -31,7 +32,10 @@ class QuestionResponse(BaseModel):
     responses={
         500: {
             "description": "Verarbeitung der Frage fehlgeschlagen. Bitte versuchen Sie es erneut."
-        }
+        },
+        502: {
+            "description": "Das Sprachmodell ist derzeit nicht verfügbar. Bitte versuchen Sie es in einigen Minuten erneut"
+        },
     },
 )
 def ask_question(
@@ -53,6 +57,13 @@ def ask_question(
             deps=context,
             model_settings={"timeout": settings.agent_timeout_seconds},
         )
+
+    except ModelAPIError as exc:
+        logger.exception("Aufruf des Sprachmodells fehlgeschlagen")
+        raise HTTPException(
+            status_code=502,
+            detail="Das Sprachmodell ist derzeit nicht verfügbar. Bitte versuchen Sie es in einigen Minuten erneut.",
+        ) from exc
 
     except Exception as exc:
         logger.exception("Fehler beim beantworten der Frage")
