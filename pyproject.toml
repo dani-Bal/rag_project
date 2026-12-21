@@ -30,6 +30,11 @@ dependencies = [
     "pydantic-ai>=2.64.0",
     "qdrant-client>=1.20.0",
     "sqlalchemy>=2.1.8",
+
+    "openinference-instrumentation-pydantic-ai>=0.1.43",
+    "opentelemetry-sdk>=1.45.2",
+    "opentelemetry-exporter-otlp>=1.45.2",
+
     "langchain-text-splitters>=1.2.0",
     "langchain-openai>=1.8.7",
 ]

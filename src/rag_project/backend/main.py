@@ -8,6 +8,7 @@ from sqlalchemy import URL, create_engine
 from rag_project.api.build import build_app
 from rag_project.config import get_settings
 from rag_project.database.database import bootstrap_database, seed_documents
+from rag_project.tracing import setup_tracing
 
 logger = logging.getLogger(__name__)
 
@@ -27,5 +28,6 @@ if __name__ == "__main__":
     bootstrap_database(engine=engine)
     if src_docs_dir := os.getenv("RAG_PROJECT_SEED_DOCUMENTS_DIR"):
         seed_documents(src_folder=Path(src_docs_dir))
+    setup_tracing(settings.phoenix_collector_endpoint, settings.phoenix_project_name)
     app = build_app()
     uvicorn.run(app, host="0.0.0.0", port=8000)
