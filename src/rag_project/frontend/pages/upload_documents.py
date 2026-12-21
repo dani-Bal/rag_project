@@ -64,8 +64,8 @@ if uploaded_file is not None:
 
 # Check which documents are in the database
 database_button: bool = st.button("Check which documents are in the database")
-if databaseButton:
-    response = requests.get(get_settings().API_URL_documents)
+if database_button:
+    response = requests.get(get_settings().api_url_documents)
 
     if response.status_code == 200:
         data = response.json()
