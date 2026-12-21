@@ -63,7 +63,7 @@ if uploaded_file is not None:
             st.error(f"Fehler ({response.status_code}): {response.text}")
 
 # Check which documents are in the database
-databaseButton: bool = st.button("Check which documents are in the database")
+database_button: bool = st.button("Check which documents are in the database")
 if databaseButton:
     response = requests.get(get_settings().API_URL_documents)
 

@@ -15,7 +15,7 @@ class Settings(BaseSettings):
 
     API_URL_upload: str = Field(default="http://backend:8000/documents/upload")
     API_URL_questions: str = Field(default="http://backend:8000/questions")
-    API_URL_documents: str = Field(default="http://backend:8000/documents")
+    api_url_documents: str = Field(default="http://backend:8000/documents")
 
     db_host: str = Field("localhost", validation_alias="DB_HOST")
     db_port: int = Field(5432, validation_alias="DB_PORT")
