@@ -60,6 +60,11 @@ class Settings(BaseSettings):
         description="Wie lange darf der Agent maximal auf eine Antwort warten", default=120
     )
 
+    chat_history_max_messages: PositiveInt = Field(
+        description="Wie viele der letzten Nachrichten einer Unterhaltung der Agent sieht",
+        default=20,
+    )
+
     metadata_llm_enabled: bool = Field(
         default=False,
         description="PDF-Metadaten optional per LLM ergänzen (deaktiviert: nur native PDF-Metadaten)",

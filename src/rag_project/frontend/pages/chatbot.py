@@ -33,6 +33,13 @@ class ChatMessage(TypedDict):
 # Chat memory
 if "messages" not in st.session_state:
     st.session_state.messages = []
+if "conversation_id" not in st.session_state:
+    st.session_state.conversation_id = None
+
+if st.button("New chat"):
+    st.session_state.messages = []
+    st.session_state.conversation_id = None
+    st.rerun()
 
 messages: list[ChatMessage] = cast(
     list[ChatMessage],
@@ -55,11 +62,15 @@ if user_input:
         st.markdown(user_input)
 
     # Send user input to backend
-    response = requests.post(get_settings().API_URL_questions, json={"question": user_input})
+    response = requests.post(
+        get_settings().API_URL_questions,
+        json={"question": user_input, "conversation_id": st.session_state.conversation_id},
+    )
 
     # Process the response
     if response.status_code == 200:
         data = response.json()
+        st.session_state.conversation_id = data.get("conversation_id")
         reply = data.get("answer", "No answer received.")
         sources = data.get("sources", [])
         messages.append({"role": "assistant", "content": reply})

@@ -30,6 +30,4 @@ def build_agent() -> Agent:
         provider=OpenAIProvider(base_url=settings.llm_provider_url, api_key=settings.llm_api_key),
         model_name=settings.llm_model_name,
     )
-    return Agent(
-        model=model, system_prompt=SYSTEM_PROMPT, tools=get_tools(), deps_type=AgentContext
-    )
+    return Agent(model=model, instructions=SYSTEM_PROMPT, tools=get_tools(), deps_type=AgentContext)
