@@ -1,7 +1,22 @@
 import pandas as pd
 import streamlit as st
 
+from rag_project.frontend.styles import apply_styles_evaluation, apply_styles_general
+
 st.set_page_config(page_title="RAG Evaluation", page_icon="📊", layout="wide")
+
+# button to swith back to main
+st.page_link(
+    "main.py",
+    label="Click here to switch back to the start page",
+    # icon="💬"
+)
+
+# Apply custom styles from styles.py file (background, title)
+apply_styles_general()
+apply_styles_evaluation()
+
+st.divider()
 
 # --------------------------------------------------
 # Examplary data for demonstration purposes
@@ -28,8 +43,6 @@ cost = 0.012
 # --------------------------------------------------
 # Header
 # --------------------------------------------------
-
-st.title("📊 RAG Evaluation Dashboard")
 
 st.divider()
 
